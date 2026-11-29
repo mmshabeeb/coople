@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — My profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px">
+<h1 style="margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600">My profile</h1>
+<button aria-label="Settings" style="width:44px;height:44px;border-radius:999px;border:0;background:#24123A;color:#FBEFE8;display:flex;align-items:center;justify-content:center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg></button>
+</header>
+
+<div style="padding:0 20px 8px">
+<div role="tablist" aria-label="Preview" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#24123A;border-radius:12px;padding:4px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button role="tab" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button></sc-for>
+</div>
+<div style="font-size:11px;color:#B8A6C9;margin-top:6px;text-align:center">{{viewNote}}</div>
+</div>
+
+<div style="flex:1;overflow-y:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:14px">
+
+<sc-if value="{{showPhotos}}" hint-placeholder-val="{{true}}">
+<div style="display:grid;grid-template-columns:2fr 1fr;grid-template-rows:96px 96px;gap:8px">
+<div style="grid-row:1 / span 2;border-radius:18px;background:#7A4A5E;display:flex;align-items:center;justify-content:center;font-family:Outfit,sans-serif;font-size:44px;font-weight:600">N</div>
+<div style="border-radius:14px;background:#5E3A55"></div>
+<div style="border-radius:14px;border:2px dashed #5B4478;display:flex;align-items:center;justify-content:center;color:#B8A6C9;font-size:12px">+ Photo</div>
+</div>
+</sc-if>
+
+<div>
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-family:Outfit,sans-serif;font-size:22px;font-weight:600">{{nameLabel}}</span>
+<span style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#7EE0B0;background:#1E3B33;padding:4px 8px;border-radius:999px">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Verified</span>
+</div>
+<div style="font-size:13px;color:#B8A6C9;margin-top:4px">Here for dating · Malayalam, English · 4.8 host score</div>
+</div>
+
+<sc-if value="{{isSelf}}" hint-placeholder-val="{{true}}">
+<div style="background:#24123A;border:1px solid #3A2352;border-radius:14px;padding:12px">
+<div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">Profile 70% complete</span><span style="color:#F7B58F">Add 2 prompts</span></div>
+<div style="height:6px;border-radius:6px;background:#3A2352;margin-top:8px"><div style="width:70%;height:6px;border-radius:6px;background:#F0508A"></div></div>
+</div>
+</sc-if>
+
+<section>
+<h2 style="margin:0 0 8px;font-size:12px;color:#B8A6C9;font-weight:600;letter-spacing:0.4px">VIBES</h2>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span style="padding:6px 12px;border-radius:999px;background:#3A2352;font-size:13px">Coffee meetup</span>
+<span style="padding:6px 12px;border-radius:999px;background:#3A2352;font-size:13px">Morning walk</span>
+<span style="padding:6px 12px;border-radius:999px;background:#3A2352;font-size:13px">Sunday brunch</span>
+<span style="padding:6px 12px;border-radius:999px;background:#3A2352;font-size:13px">Board games</span>
+<span style="padding:6px 12px;border-radius:999px;background:#3A2352;font-size:13px">Beach sunset</span>
+</div>
+</section>
+
+<sc-if value="{{showFull}}" hint-placeholder-val="{{true}}">
+<section style="background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px">
+<div style="font-size:12px;color:#F7B58F;font-weight:600">My perfect Sunday in Calicut…</div>
+<div style="font-family:Outfit,sans-serif;font-size:17px;margin-top:6px;line-height:1.35">Sunrise at the beach, biryani by noon, a long nap, then sulaimani with friends.</div>
+</section>
+<section>
+<h2 style="margin:0 0 8px;font-size:12px;color:#B8A6C9;font-weight:600;letter-spacing:0.4px">INTERESTS</h2>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span style="padding:6px 12px;border-radius:999px;border:1px solid #3A2352;font-size:13px">Malabar biryani</span>
+<span style="padding:6px 12px;border-radius:999px;border:1px solid #3A2352;font-size:13px">Photography</span>
+<span style="padding:6px 12px;border-radius:999px;border:1px solid #3A2352;font-size:13px">Malayalam cinema</span>
+<span style="padding:6px 12px;border-radius:999px;border:1px solid #3A2352;font-size:13px">Wayanad</span>
+</div>
+</section>
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div style="background:#24123A;border-radius:12px;padding:10px"><div style="font-size:11px;color:#B8A6C9">Work</div><div style="font-size:14px;margin-top:2px">UX designer</div></div>
+<div style="background:#24123A;border-radius:12px;padding:10px"><div style="font-size:11px;color:#B8A6C9">Diet</div><div style="font-size:14px;margin-top:2px">Non-veg</div></div>
+<div style="background:#24123A;border-radius:12px;padding:10px"><div style="font-size:11px;color:#B8A6C9">Height</div><div style="font-size:14px;margin-top:2px">5′4″</div></div>
+<div style="background:#24123A;border-radius:12px;padding:10px"><div style="font-size:11px;color:#B8A6C9">Drinks / smokes</div><div style="font-size:14px;margin-top:2px">No / No</div></div>
+</section>
+<section>
+<h2 style="margin:0 0 8px;font-size:12px;color:#B8A6C9;font-weight:600;letter-spacing:0.4px">FAVOURITE SPOTS</h2>
+<div style="font-size:14px;line-height:1.7">Calicut Beach · Cafes on Beach Road</div>
+</section>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { view: 'Edit' }; }
+  renderVals() {
+    const v = this.state.view;
+    const on = 'min-height:36px;border-radius:9px;border:0;background:#F0508A;color:#170A26;font-size:12px;font-weight:700';
+    const off = 'min-height:36px;border-radius:9px;border:0;background:transparent;color:#D9CCE6;font-size:12px';
+    const views = ['Edit','Before meeting','After match'].map(l => ({ label: l, style: v === l ? on : off, pick: () => this.setState({ view: l }) }));
+    const notes = { 'Edit': 'Your full profile. Tap any part to change it.', 'Before meeting': 'What people see before meeting: masked name, no photos, no number.', 'After match': 'What a mutual match sees.' };
+    return { nameLabel: v === 'Before meeting' ? 'Neh***, 25' : 'Neha, 25', views, viewNote: notes[v], isSelf: v === 'Edit', showPhotos: v !== 'Before meeting', showFull: v !== 'Before meeting' };
+  }
+}
+</script>
+</body>
+</html>

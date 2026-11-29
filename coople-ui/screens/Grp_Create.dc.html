@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Create group meetup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Home_Fresh.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Group meetup</div><h1 class="h1" style="font-size:20px">Plan a group meetup</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 110px;display:flex;flex-direction:column;gap:16px">
+<section><div class="lbl">Vibe</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><sc-for list="{{vibes}}" as="v" hint-placeholder-count="6"><button class="{{v.cls}}" onClick="{{v.pick}}">{{v.name}}</button></sc-for></div></section>
+
+<section class="card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<button class="chip" style="width:44px;height:44px" onClick="{{dec}}" aria-label="Smaller">−</button>
+<div style="text-align:center"><div style="font-family:Outfit,sans-serif;font-size:30px;font-weight:700">{{n}} + {{n}}</div><div class="mut" style="font-size:12px">{{total}} people · {{range}}</div></div>
+<button class="chip" style="width:44px;height:44px" onClick="{{inc}}" aria-label="Bigger">+</button>
+</div>
+<div class="lbl" style="margin-top:14px;color:#B79CFF">Men · {{menOpen}} open</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><sc-for list="{{menSeats}}" as="s" hint-placeholder-count="3"><div style="{{s.style}}">{{s.label}}</div></sc-for></div>
+<div class="lbl" style="margin-top:12px;color:#F7B58F">Women · {{womenOpen}} open</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><sc-for list="{{womenSeats}}" as="s" hint-placeholder-count="3"><div style="{{s.style}}">{{s.label}}</div></sc-for></div>
+<div style="display:flex;gap:6px;margin-top:12px;align-items:center"><span class="mut" style="font-size:11px">I am a</span><button class="{{manCls}}" onClick="{{asMan}}">Man</button><button class="{{womanCls}}" onClick="{{asWoman}}">Woman</button></div>
+</section>
+
+<section><div class="lbl">Spot and time</div>
+<div class="card" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:14px;font-weight:600">{{spot}}</div><div class="mut" style="font-size:12px">{{when}}</div></div><a href="MapExplore.dc.html" style="font-size:13px">Change</a></div></section>
+
+<section><div class="lbl">Joining</div>
+<div style="display:flex;gap:8px;margin-top:8px"><button class="{{apCls}}" onClick="{{setAp}}">I approve each request</button><button class="{{autoCls}}" onClick="{{setAuto}}">Auto-accept verified</button></div></section>
+
+<section class="card" style="font-size:13px;line-height:1.6;color:#D9CCE6">
+<div class="lbl" style="color:#F7B58F">Group rules</div>
+<ul style="margin:6px 0 0;padding-left:18px"><li>Goes ahead only at {{n}} + {{n}}. Cut-off: 3 hours before.</li><li>Not full by then? Shrink to a smaller even size, or cancel with no penalty.</li><li>Talk timer: 15 minutes after everyone taps "We've met".</li><li>Everyone picks Connect or Pass for each person of the other gender.</li></ul>
+</section>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;background:#1B0E2D;border-top:1px solid #3A2352">
+<a href="Grp_Host.dc.html" class="btn">Publish {{n}}+{{n}} {{vibeShort}}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { vibe: 'Morning walk', n: 3, g: 'woman', ap: true }; }
+renderVals() {
+  const s = this.state;
+  const V = { 'Morning walk': [2,5,'Calicut Beach · Lighthouse gate','Sun 6:00 AM'], 'Football': [3,7,'[Partner turf], Mavoor Road · Turf entrance','Fri 8:00 PM'],
+    'Board games': [2,4,'[Partner cafe], Beach Road · Big table','Sat 4:00 PM'], 'Sunday brunch': [2,4,'[Partner restaurant], SM Street · Reception','Sun 11:30 AM'],
+    'Beach sunset': [2,5,'Calicut Beach · Main entrance','Sat 5:30 PM'], 'Weekend party': [3,10,'[Partner lounge], Beach Road · Entrance','Sat 8:00 PM'] };
+  const v = V[s.vibe]; const n = Math.min(v[1], Math.max(v[0], s.n));
+
+  const seat = (kind, g) => {
+    const c = g === 'man' ? '#B79CFF' : '#F7B58F';
+    if (kind === 'filled') return 'width:36px;height:36px;border-radius:999px;background:' + (g === 'man' ? '#5B4478' : '#7A4A5E') + ';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600';
+    if (kind === 'host') return 'width:36px;height:36px;border-radius:999px;background:' + c + ';color:#170A26;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700';
+    if (kind === 'pending') return 'width:36px;height:36px;border-radius:999px;border:2px solid ' + c + ';display:flex;align-items:center;justify-content:center;font-size:11px;color:' + c;
+    return 'width:36px;height:36px;border-radius:999px;border:2px dashed ' + c + ';box-sizing:border-box';
+  };
+  const row = (g) => Array.from({ length: n }, (_, i) => (i === 0 && g === s.g) ? { style: seat('host', g), label: 'You' } : { style: seat('open', g), label: '' });
+  const man = s.g === 'man';
+  return {
+    vibes: Object.keys(V).map(k => ({ name: k, cls: k === s.vibe ? 'chip on' : 'chip', pick: () => this.setState({ vibe: k }) })),
+    n, total: n * 2, range: v[0] + '+' + v[0] + ' to ' + v[1] + '+' + v[1] + ' for ' + s.vibe.toLowerCase(),
+    dec: () => this.setState({ n: Math.max(v[0], n - 1) }), inc: () => this.setState({ n: Math.min(v[1], n + 1) }),
+    menSeats: row('man'), womenSeats: row('woman'), menOpen: man ? n - 1 : n, womenOpen: man ? n : n - 1,
+    manCls: man ? 'chip on' : 'chip', womanCls: man ? 'chip' : 'chip on', asMan: () => this.setState({ g: 'man' }), asWoman: () => this.setState({ g: 'woman' }),
+    spot: v[2], when: v[3], apCls: s.ap ? 'chip on' : 'chip', autoCls: s.ap ? 'chip' : 'chip on',
+    setAp: () => this.setState({ ap: true }), setAuto: () => this.setState({ ap: false }), vibeShort: s.vibe.toLowerCase()
+  };
+}
+}
+</script>
+</body>
+</html>

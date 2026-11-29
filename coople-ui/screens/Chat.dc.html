@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Match and chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #3A2352">
+<a href="Home_Fresh.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div style="width:40px;height:40px;border-radius:999px;background:#5B4478;display:flex;align-items:center;justify-content:center;font-weight:600">R</div>
+<div style="flex:1">
+<div style="font-size:16px;font-weight:600">Rahul, 29</div>
+<div style="font-size:12px;color:#B8A6C9">Met at Sunrise walk · Sun</div>
+</div>
+<button aria-label="More options" style="width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:#B8A6C9">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</header>
+
+<div style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px">
+<div style="text-align:center;padding:20px 16px;background:#24123A;border:1px solid #3A2352;border-radius:20px">
+<div style="display:flex;justify-content:center">
+<div style="width:64px;height:64px;border-radius:999px;background:#7A4A5E;border:3px solid #170A26;display:flex;align-items:center;justify-content:center;font-family:Outfit,sans-serif;font-size:22px;font-weight:600">Y</div>
+<div style="width:64px;height:64px;border-radius:999px;background:#5B4478;border:3px solid #170A26;margin-left:-16px;display:flex;align-items:center;justify-content:center;font-family:Outfit,sans-serif;font-size:22px;font-weight:600">R</div>
+</div>
+<div style="font-family:Outfit,sans-serif;font-size:24px;font-weight:700;margin-top:10px;color:#F0508A">It's a Coople</div>
+<div style="font-size:13px;color:#D9CCE6;margin-top:4px;line-height:1.5">You both picked each other. Profiles and chat are now open.</div>
+</div>
+
+<div style="align-self:center;font-size:11px;color:#B8A6C9;margin-top:6px">Today</div>
+<div style="align-self:flex-start;max-width:78%;background:#24123A;border:1px solid #3A2352;border-radius:18px 18px 18px 6px;padding:10px 14px;font-size:14px;line-height:1.45">That walk was fun. You were right about the chai stall.</div>
+<div style="align-self:flex-end;max-width:78%;background:#F0508A;color:#170A26;border-radius:18px 18px 6px 18px;padding:10px 14px;font-size:14px;line-height:1.45">Told you! Same time next Sunday?</div>
+<div style="align-self:flex-start;max-width:78%;background:#24123A;border:1px solid #3A2352;border-radius:18px 18px 18px 6px;padding:10px 14px;font-size:14px;line-height:1.45">Only if we race to the lighthouse this time.</div>
+
+<a href="CreatePick.dc.html" style="align-self:stretch;display:flex;align-items:center;gap:12px;margin-top:6px;padding:12px 14px;border-radius:16px;border:1px dashed #5B4478;color:#FBEFE8">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F7B58F" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+<span style="flex:1;font-size:13px">Plan a 1+1 meetup with Rahul</span>
+<span style="font-size:13px;font-weight:600;color:#F0508A">Plan</span>
+</a>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;padding:12px 16px 26px;border-top:1px solid #3A2352;background:#1B0E2D">
+<label for="msg" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label>
+<input id="msg" placeholder="Message Rahul" style="flex:1;height:44px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;padding:0 16px;font-size:14px;font-family:inherit">
+<button aria-label="Send" style="width:44px;height:44px;border-radius:999px;border:0;background:#F0508A;color:#170A26;display:flex;align-items:center;justify-content:center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

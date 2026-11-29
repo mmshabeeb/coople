@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Create 1+1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Home_Fresh.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">1+1 private · step 1 of 1</div><h1 class="h1" style="font-size:20px">Plan a 1+1 meetup</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 110px;display:flex;flex-direction:column;gap:16px">
+<section><div class="lbl">Vibe</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><sc-for list="{{vibes}}" as="v" hint-placeholder-count="5"><button class="{{v.cls}}" onClick="{{v.pick}}">{{v.name}}</button></sc-for></div>
+<div class="mut" style="font-size:12px;margin-top:6px">Only vibes that work for two people are shown.</div></section>
+
+<section><div class="lbl">Spot</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><sc-for list="{{venues}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.pick}}" style="{{p.style}}"><span style="display:block;font-size:14px;font-weight:600">{{p.name}}</span><span style="display:block;font-size:12px;color:#B8A6C9;margin-top:2px">Meeting spot: {{p.spot}}</span></button>
+</sc-for></div></section>
+
+<section><div class="lbl">When</div>
+<div style="display:flex;gap:8px;margin-top:8px;overflow-x:auto"><sc-for list="{{days}}" as="d" hint-placeholder-count="4"><button class="{{d.cls}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div>
+<div style="display:flex;gap:8px;margin-top:8px;overflow-x:auto"><sc-for list="{{times}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<div class="mut" style="font-size:12px;margin-top:6px">{{windowNote}}</div></section>
+
+<section><div class="lbl">Who can join</div>
+<div class="card" style="margin-top:8px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:14px">Age range</span>
+<span style="display:flex;align-items:center;gap:8px"><button class="chip" onClick="{{ageDown}}" aria-label="Lower max age">−</button><span style="font-weight:600;min-width:56px;text-align:center">{{ageLabel}}</span><button class="chip" onClick="{{ageUp}}" aria-label="Raise max age">+</button></span></div>
+<div style="display:flex;gap:8px"><button class="{{approveCls}}" onClick="{{setApprove}}">I approve the request</button><button class="{{autoCls}}" onClick="{{setAuto}}">First verified person</button></div>
+<div class="mut" style="font-size:12px">{{approveNote}}</div>
+</div></section>
+
+<section class="card" style="border-color:#F0508A;background:#2E1442">
+<div class="lbl" style="color:#F7B58F">Seats</div>
+<div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+<div class="av" style="background:{{meColor}};color:#170A26">You</div>
+<div style="font-size:18px;font-weight:700">+</div>
+<div class="av" style="border:2px dashed {{otherColor}}"></div>
+<div style="flex:1;font-size:14px;line-height:1.4">You take the {{meWord}} seat.<br><b>1 {{otherWord}} seat</b> opens.</div>
+</div>
+<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><span class="mut" style="font-size:11px">Preview as</span><button class="{{asManCls}}" onClick="{{asMan}}">Man</button><button class="{{asWomanCls}}" onClick="{{asWoman}}">Woman</button></div>
+</section>
+<div class="mut" style="font-size:12px;line-height:1.5">No chat before meeting. Preset updates only. Names show as Neh*** until you both connect.</div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;background:#1B0E2D;border-top:1px solid #3A2352">
+<a href="One_Host.dc.html" class="btn">Publish {{summary}}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { vibe: 'Coffee meetup', venue: 0, day: 0, time: 1, approve: true, max: 30, me: 'man' }; }
+renderVals() {
+  const s = this.state;
+  const V = {
+    'Coffee meetup': { venues: [['[Partner cafe], Beach Road','Table by the front window'],['[Cafe], Mananchira','Corner sofa']], times: ['4:00 PM','5:00 PM','6:30 PM'], win: 'Coffee runs 7:00 AM – 10:00 PM' },
+    'Morning walk': { venues: [['Calicut Beach','Lighthouse gate'],['Mananchira Square','Main gate']], times: ['5:45 AM','6:00 AM','6:30 AM'], win: 'Walks run 5:30 – 8:30 AM' },
+    'Sunday brunch': { venues: [['[Partner restaurant], SM Street','Reception desk']], times: ['10:30 AM','11:30 AM','12:30 PM'], win: 'Brunch runs 9:30 AM – 2:00 PM' },
+    'Night drive': { venues: [['[Start point], Beach Road','Parking bay near the pier']], times: ['8:00 PM','9:00 PM'], win: 'Fixed public start point only. Never a home address.' },
+    'Beach sunset': { venues: [['Calicut Beach','Main beach entrance']], times: ['5:15 PM','5:45 PM'], win: 'Sunset runs 4:30 – 7:00 PM' }
+  };
+  const cur = V[s.vibe];
+  const vibes = Object.keys(V).map(n => ({ name: n, cls: n === s.vibe ? 'chip on' : 'chip', pick: () => this.setState({ vibe: n, venue: 0, time: 0 }) }));
+  const venues = cur.venues.map((v, i) => ({ name: v[0], spot: v[1], pick: () => this.setState({ venue: i }),
+    style: 'text-align:left;padding:12px;border-radius:14px;color:#FBEFE8;' + (i === s.venue ? 'border:2px solid #F0508A;background:#2E1442' : 'border:1px solid #3A2352;background:#24123A') }));
+  const dayList = s.vibe === 'Sunday brunch' ? ['Sun 6 Dec','Sun 13 Dec'] : ['Tomorrow','Sat','Sun','Pick date'];
+  const days = dayList.map((l, i) => ({ label: l, cls: i === s.day ? 'chip on' : 'chip', pick: () => this.setState({ day: i }) }));
+  const times = cur.times.map((l, i) => ({ label: l, cls: i === s.time ? 'chip on' : 'chip', pick: () => this.setState({ time: i }) }));
+  const man = s.me === 'man';
+  return {
+    vibes, venues, days, times, windowNote: cur.win,
+    ageLabel: '22–' + s.max, ageDown: () => this.setState({ max: Math.max(23, s.max - 1) }), ageUp: () => this.setState({ max: Math.min(45, s.max + 1) }),
+    approveCls: s.approve ? 'chip on' : 'chip', autoCls: s.approve ? 'chip' : 'chip on',
+    setApprove: () => this.setState({ approve: true }), setAuto: () => this.setState({ approve: false }),
+    approveNote: s.approve ? 'You see each request (masked name, age, vibes, host score) and pick one. Others go to the waitlist.' : 'The first verified person who pays the deposit gets the seat.',
+    meColor: man ? '#B79CFF' : '#F7B58F', otherColor: man ? '#F7B58F' : '#B79CFF',
+    meWord: man ? 'man\u2019s' : 'woman\u2019s', otherWord: man ? 'woman\u2019s' : 'man\u2019s',
+    asManCls: man ? 'chip on' : 'chip', asWomanCls: man ? 'chip' : 'chip on',
+    asMan: () => this.setState({ me: 'man' }), asWoman: () => this.setState({ me: 'woman' }),
+    summary: '· ' + dayList[Math.min(s.day, dayList.length - 1)] + ', ' + cur.times[Math.min(s.time, cur.times.length - 1)]
+  };
+}
+}
+</script>
+</body>
+</html>

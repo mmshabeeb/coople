@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Group Tap & Talk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Grp_Join.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Morning walk · 3+3 · at the venue</div><h1 class="h1" style="font-size:20px">Find your group</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:600;color:#7EE0B0">{{arrivedLabel}}</span><span class="mut" style="font-size:12px">Spot: Lighthouse gate</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+<div style="text-align:center"><div style="{{p.tile}}">{{p.i}}</div><div style="font-size:12px;font-weight:600;margin-top:6px">{{p.name}}</div><div style="font-size:11px;color:{{p.stColor}}">{{p.st}}</div></div>
+</sc-for>
+</div>
+<div class="card" style="display:flex;align-items:center;gap:10px"><div style="width:30px;height:30px;border-radius:8px;background:#F0508A;flex-shrink:0"></div><div style="font-size:13px;color:#D9CCE6">Group signal colour. Everyone in this meetup sees the same.</div></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0">
+<button onPointerDown="{{on}}" onPointerUp="{{off}}" onPointerLeave="{{off}}" aria-label="Hold to talk to the group" style="{{talkStyle}}"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div style="font-size:14px;font-weight:600">{{talkLabel}}</div><div class="mut" style="font-size:12px">Group channel · {{listening}} listening · not recorded</div>
+</div>
+<button class="btn" onClick="{{met}}">{{metLabel}}</button>
+<div class="mut" style="font-size:12px;text-align:center">Tap once you're with at least one member. Your phone and theirs confirm it over Bluetooth.</div>
+<a href="Grp_Timer.dc.html" class="btn2">Next: group timer</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { talking: false, met: false, more: false }; }
+renderVals() {
+  const s = this.state;
+  const tile = (bg, ring, here) => 'height:96px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:Outfit,sans-serif;font-size:28px;font-weight:600;box-sizing:border-box;' + (here ? 'background:' + bg + ';border:3px solid ' + ring : 'background:#24123A;border:2px dashed #3A2352;color:#5B4478');
+  const P = [ ['N','Neh***','woman','Very close',true], ['D','Div***','woman','Nearby',true], ['R','Rah***','man','Very close',true], ['A','Ame***','man', s.more ? 'Nearby' : 'Not here yet', s.more], ['A','An***','woman','Not here yet',false], ['Y','You','man','',true] ];
+  const people = P.map(p => ({ i: p[0], name: p[1], st: p[4] ? p[3] : 'Not here yet', stColor: p[4] ? '#7EE0B0' : '#B8A6C9',
+    tile: tile(p[2] === 'man' ? '#5B4478' : '#7A4A5E', p[2] === 'man' ? '#B79CFF' : '#F7B58F', p[4]) }));
+  const here = P.filter(p => p[4]).length;
+  return {
+    people, arrivedLabel: here + ' of 6 have arrived', listening: here - 1,
+    on: () => this.setState({ talking: true }), off: () => { if (this.state.talking) this.setState({ talking: false }); },
+    talkLabel: s.talking ? 'Talking to the group…' : 'Hold to talk',
+    talkStyle: 'width:96px;height:96px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;touch-action:none;color:#170A26;background:' + (s.talking ? '#7EE0B0' : '#F0508A'),
+    met: () => this.setState({ met: !s.met, more: true }),
+    metLabel: s.met ? 'You\u2019re checked in · waiting for the rest' : 'We\u2019ve met the group'
+  };
+}
+}
+</script>
+</body>
+</html>

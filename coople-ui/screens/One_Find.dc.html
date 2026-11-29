@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Find your Coople</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="One_Host.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Coffee · 1+1 · Sat 5:00 PM</div><h1 class="h1" style="font-size:20px">Find your Coople</h1></div></header>
+<div style="padding:0 20px 8px;display:flex;flex-direction:column;gap:10px">
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px">
+<span style="font-size:13px">Open invites <b>{{openCount}} of 3</b></span><span class="mut" style="font-size:12px">{{todayLeft}} left today</span></div>
+<div style="display:flex;gap:6px;overflow-x:auto"><sc-for list="{{sorts}}" as="s" hint-placeholder-count="4"><button class="{{s.cls}}" onClick="{{s.pick}}">{{s.label}}</button></sc-for></div>
+</div>
+<div style="flex:1;overflow-y:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+<div class="card" style="{{p.cardStyle}}">
+<div style="display:flex;gap:12px;align-items:center">
+<div class="av" style="background:#7A4A5E;width:48px;height:48px;font-size:16px">{{p.i}}</div>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">{{p.name}}, {{p.age}} <span style="font-size:11px;color:#7EE0B0">✓ Verified</span></div>
+<div class="mut" style="font-size:12px;margin-top:2px">{{p.record}}</div></div>
+<div style="text-align:right"><div style="font-family:Outfit,sans-serif;font-size:18px;font-weight:700;color:#F7B58F">{{p.fit}}</div><div class="mut" style="font-size:10px">fit</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><sc-for list="{{p.tags}}" as="t" hint-placeholder-count="3"><span style="padding:4px 10px;border-radius:999px;font-size:12px;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</span></sc-for></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:12px">
+<span style="flex:1;font-size:13px;font-weight:600;color:{{p.stColor}}">{{p.st}}</span>
+<sc-if value="{{p.canInvite}}" hint-placeholder-val="{{true}}"><button class="chip on" style="min-width:96px;height:40px" onClick="{{p.invite}}">Invite</button></sc-if>
+<sc-if value="{{p.canCancel}}" hint-placeholder-val="{{false}}"><button class="chip" style="height:40px" onClick="{{p.cancel}}">Cancel invite</button></sc-if>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{full}}" hint-placeholder-val="{{false}}"><div class="card" style="border-color:#F7B58F;font-size:13px">3 invites are open. Wait for answers or cancel one to invite someone else.</div></sc-if>
+<div class="mut" style="font-size:12px;line-height:1.6">Only people who switched on <b>Open to invites</b> appear. No photos, masked names. Invites carry no message. If someone declines you'll see "Not available". Accepting works like an accepted request: 15 minutes to pay, then the seat closes.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { sort: 'Best fit', invited: ['b'], declined: ['d'] }; }
+renderVals() {
+  const s = this.state;
+  const P = [
+    { id: 'a', i: 'F', name: 'Fat***', age: 26, record: '4 meetups · 0 no-shows', fit: '92%', spot: true, free: true, vibes: ['Coffee meetup','Board games'], si: 3 },
+    { id: 'b', i: 'S', name: 'San***', age: 25, record: '2 meetups · 0 no-shows', fit: '86%', spot: false, free: true, vibes: ['Coffee meetup','Beach sunset'], si: 4 },
+    { id: 'c', i: 'R', name: 'Riy***', age: 28, record: 'New · verified this week', fit: '74%', spot: true, free: false, vibes: ['Coffee meetup'], si: 1 },
+    { id: 'd', i: 'D', name: 'Div***', age: 27, record: '2 meetups', fit: '70%', spot: false, free: true, vibes: ['Coffee meetup','Sunday brunch'], si: 2 }
+  ];
+  let list = P.slice();
+  if (s.sort === 'Follows this spot') list = list.filter(p => p.spot);
+  if (s.sort === 'Free then') list = list.filter(p => p.free);
+  if (s.sort === 'Shared interests') list.sort((a, b) => b.si - a.si);
+  const open = s.invited.length;
+  const people = list.map(p => {
+    const inv = s.invited.includes(p.id), dec = s.declined.includes(p.id);
+    const tags = [];
+    if (p.spot) tags.push({ label: '\u2605 Follows this spot', bg: '#3A2352', fg: '#F7B58F' });
+    if (p.free) tags.push({ label: 'Free Sat evenings', bg: '#1E3B33', fg: '#7EE0B0' });
+    p.vibes.forEach(v => tags.push({ label: v, bg: '#3A2352', fg: '#FBEFE8' }));
+    tags.push({ label: p.si + (p.si === 1 ? ' shared interest' : ' shared interests'), bg: '#24123A', fg: '#B8A6C9' });
+    return { ...p, tags,
+      st: dec ? 'Not available' : inv ? 'Invited · waiting' : '', stColor: dec ? '#B8A6C9' : '#7EE0B0',
+      cardStyle: dec ? 'opacity:0.55' : (inv ? 'border-color:#7EE0B0' : ''),
+      canInvite: !inv && !dec && open < 3, canCancel: inv,
+      invite: () => this.setState({ invited: [...s.invited, p.id] }),
+      cancel: () => this.setState({ invited: s.invited.filter(x => x !== p.id) }) };
+  });
+  return {
+    people, openCount: open, todayLeft: 10 - open - s.declined.length, full: open >= 3,
+    sorts: ['Best fit','Follows this spot','Free then','Shared interests'].map(l => ({ label: l, cls: s.sort === l ? 'chip on' : 'chip', pick: () => this.setState({ sort: l }) }))
+  };
+}
+}
+</script>
+</body>
+</html>

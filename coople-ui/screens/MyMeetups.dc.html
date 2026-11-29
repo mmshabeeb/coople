@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — My meetups</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Home_Fresh.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Activity</div><h1 class="h1" style="font-size:20px">My meetups</h1></div></header>
+<div style="padding:4px 20px 8px"><div role="tablist" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#24123A;border-radius:12px;padding:4px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{items}}" as="m" hint-placeholder-count="3">
+<a href="{{m.href}}" class="card" style="display:block;color:#FBEFE8">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+<div><div style="font-size:11px;font-weight:700;color:#F7B58F;letter-spacing:.5px">{{m.kicker}}</div><div style="font-size:15px;font-weight:600;margin-top:4px">{{m.title}}</div><div class="mut" style="font-size:12px;margin-top:2px">{{m.where}}</div></div>
+<span style="{{m.badge}}">{{m.status}}</span></div>
+<sc-if value="{{m.hasAction}}" hint-placeholder-val="{{false}}"><div style="margin-top:10px;font-size:13px;font-weight:600;color:#F0508A">{{m.action}} ›</div></sc-if>
+</a>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div class="mut" style="text-align:center;padding:30px 0">Nothing here yet.</div></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { tab: 'Upcoming' }; }
+renderVals() {
+  const s = this.state;
+  const b = (c) => 'flex-shrink:0;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;color:#170A26;background:' + c;
+  const ALL = {
+    Upcoming: [
+      { kicker: 'COFFEE · 1+1', title: 'Sat 5:00 PM', where: '[Partner cafe], Beach Road', status: 'Pay deposit', badge: b('#F0508A'), action: '12:40 left to pay', href: 'One_Join.dc.html' },
+      { kicker: 'MORNING WALK · 3+3', title: 'Sun 6:00 AM', where: 'Calicut Beach · Lighthouse gate', status: 'Confirmed', badge: b('#7EE0B0'), action: '', href: 'Grp_Join.dc.html' },
+      { kicker: 'FOOTBALL · 5+5', title: 'Fri 8:00 PM', where: '[Partner turf], Mavoor Road', status: 'Requested', badge: b('#B8A6C9'), action: '', href: 'Grp_Join.dc.html' } ],
+    Hosting: [
+      { kicker: 'BOARD GAMES · 2+2', title: 'Sat 4:00 PM', where: '[Partner cafe], Beach Road', status: '3 of 4', badge: b('#F7B58F'), action: '2 requests waiting', href: 'Grp_Host.dc.html' },
+      { kicker: 'COFFEE · 1+1', title: 'Sun 4:30 PM', where: '[Partner cafe], Beach Road', status: 'Open', badge: b('#F7B58F'), action: '3 requests waiting', href: 'One_Host.dc.html' } ],
+    Waitlist: [
+      { kicker: 'WEEKEND PARTY · 8+8', title: 'Sat 8:00 PM', where: '[Partner lounge], Beach Road', status: 'Waitlist #2', badge: b('#B79CFF'), action: '', href: 'Grp_Join.dc.html' } ],
+    Past: [
+      { kicker: 'MORNING WALK · 3+3', title: 'Last Sun', where: 'Calicut Beach', status: '1 Coople', badge: b('#F0508A'), action: 'See results', href: 'Grp_Results.dc.html' },
+      { kicker: 'COFFEE · 1+1', title: '22 Nov', where: '[Cafe], Mananchira', status: 'No match', badge: b('#B8A6C9'), action: '', href: 'MyMeetups.dc.html' } ]
+  };
+  const items = ALL[s.tab].map(m => ({ ...m, hasAction: !!m.action }));
+  const seg = (on) => 'min-height:34px;border-radius:9px;border:0;font-size:12px;' + (on ? 'background:#F0508A;color:#170A26;font-weight:700' : 'background:transparent;color:#D9CCE6');
+  return { items, empty: items.length === 0, tabs: Object.keys(ALL).map(t => ({ label: t, style: seg(s.tab === t), pick: () => this.setState({ tab: t }) })) };
+}
+}
+</script>
+</body>
+</html>

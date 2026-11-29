@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Home (no plans)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+
+<header style="padding:16px 20px 6px;display:flex;align-items:center;gap:10px">
+<div style="flex:1"><div class="mut" style="font-size:13px">{{greeting}}</div><div style="font-family:Outfit,sans-serif;font-size:24px;font-weight:700">coo<span style="color:#F0508A">p</span>le</div></div>
+<a href="MapExplore.dc.html" class="chip" style="display:flex;align-items:center;gap:6px;color:#FBEFE8"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F7B58F" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Calicut</a>
+<a href="Inbox.dc.html" aria-label="Request box, 3 waiting" style="position:relative;width:40px;height:40px;border-radius:999px;background:#24123A;border:1px solid #3A2352;display:flex;align-items:center;justify-content:center;color:#FBEFE8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:#F0508A;color:#170A26;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></a>
+</header>
+
+<div style="flex:1;overflow-y:auto;padding:6px 0 100px;display:flex;flex-direction:column;gap:20px">
+
+<!-- 1. What matters now: changes with the user's situation -->
+<div style="padding:0 20px">
+<sc-if value="{{isFresh}}" hint-placeholder-val="{{true}}">
+<section class="card" style="padding:16px;background:#2E1442;border-color:#F0508A">
+<div style="font-family:Outfit,sans-serif;font-size:20px;font-weight:600">No plans yet this week</div>
+<div class="mut" style="font-size:13px;margin-top:4px">5 meetups near you have a seat for you.</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><a href="MapExplore.dc.html" class="btn" style="height:44px;font-size:14px">Find a seat</a><a href="CreatePick.dc.html" class="btn2" style="height:44px">Host one</a></div>
+</section>
+</sc-if>
+<sc-if value="{{isBooked}}" hint-placeholder-val="{{false}}">
+<a href="One_DayOf.dc.html" class="card" style="display:block;padding:16px;color:#FBEFE8">
+<div style="display:flex;justify-content:space-between"><span class="lbl" style="color:#F7B58F">Your next meetup</span><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#7EE0B0;color:#170A26">Confirmed</span></div>
+<div style="font-family:Outfit,sans-serif;font-size:20px;font-weight:600;margin-top:8px">Coffee 1+1 · Sat 5:00 PM</div>
+<div class="mut" style="font-size:13px;margin-top:2px">[Partner cafe], Beach Road · Table by the front window</div>
+<div style="display:flex;gap:8px;margin-top:12px;align-items:center"><div class="av" style="background:#7A4A5E;width:32px;height:32px;font-size:12px">N</div><span style="font-size:13px;flex:1">With Neh***, 25 · in 2 days</span><span style="font-size:12px;color:#F7B58F">1 update</span></div>
+</a>
+</sc-if>
+<sc-if value="{{isDayOf}}" hint-placeholder-val="{{false}}">
+<a href="TapTalk.dc.html" style="display:block;padding:16px;border-radius:16px;background:#1E3B33;border:1px solid #7EE0B0;color:#FBEFE8">
+<div style="display:flex;justify-content:space-between"><span class="lbl" style="color:#7EE0B0">Today</span><span style="font-size:12px;font-weight:700;color:#7EE0B0">Starts in 45 min</span></div>
+<div style="font-family:Outfit,sans-serif;font-size:20px;font-weight:600;margin-top:8px">Sunrise walk 3+3</div>
+<div style="font-size:13px;margin-top:2px;color:#D9CCE6">Calicut Beach · Lighthouse gate · 2.0 km</div>
+<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip" style="display:flex;align-items:center;min-height:30px">✓ Location</span><span class="chip" style="display:flex;align-items:center;min-height:30px">✓ Bluetooth</span><span class="chip" style="display:flex;align-items:center;min-height:30px;color:#F7B58F">Battery 18%</span></div>
+<div class="btn" style="margin-top:12px;height:46px;font-size:15px">I'm heading there</div>
+</a>
+</sc-if>
+</div>
+
+<!-- 2. Needs your answer -->
+<a href="Inbox.dc.html" style="margin:0 20px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#1B0E2D;border:1px dashed #F0508A;color:#FBEFE8">
+<span style="width:10px;height:10px;border-radius:999px;background:#F0508A"></span>
+<span style="flex:1;font-size:14px"><b>Needs your answer:</b> 2 invites · 1 request</span><span style="font-weight:700">›</span></a>
+
+<!-- 3. Vibe today -->
+<section>
+<div style="padding:0 20px;display:flex;justify-content:space-between;align-items:baseline"><h2 class="h2">What's your vibe today?</h2><a href="MapFilters.dc.html" style="font-size:13px">All</a></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 20px 0">
+<sc-for list="{{vibes}}" as="v" hint-placeholder-count="8">
+<button onClick="{{v.pick}}" style="{{v.style}}"><span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto;border-radius:10px;background:{{v.color}};opacity:{{v.op}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#170A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{v.icon}}"/></svg></span><span style="display:block;font-size:11px;margin-top:6px;line-height:1.2">{{v.name}}</span><span style="display:block;font-size:10px;color:#B8A6C9;margin-top:2px">{{v.count}}</span></button>
+</sc-for>
+</div>
+</section>
+
+<!-- 4. Seats open for you -->
+<section>
+<div style="padding:0 20px;display:flex;justify-content:space-between;align-items:baseline"><h2 class="h2">{{seatsTitle}}</h2><a href="MapExplore.dc.html" style="font-size:13px">Map</a></div>
+<div style="display:flex;gap:10px;overflow-x:auto;padding:10px 20px 2px">
+<sc-for list="{{seats}}" as="m" hint-placeholder-count="3">
+<a href="{{m.href}}" style="flex:0 0 230px;background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:12px;color:#FBEFE8">
+<div style="display:flex;justify-content:space-between"><span style="font-size:11px;font-weight:700;color:{{m.color}};letter-spacing:.5px">{{m.vibe}}</span><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#3A2352">{{m.fmt}}</span></div>
+<div style="font-size:15px;font-weight:600;margin-top:6px">{{m.when}}</div>
+<div class="mut" style="font-size:12px;margin-top:2px">{{m.where}}</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span style="font-size:12px;color:#B79CFF;flex:1">{{m.left}}</span><span style="font-size:12px;font-weight:700;color:#F0508A">Request ›</span></div>
+</a>
+</sc-for>
+<sc-if value="{{noSeats}}" hint-placeholder-val="{{false}}"><div class="mut" style="font-size:13px;padding:16px 0">No {{vibeName}} meetups with a seat for you. Host one?</div></sc-if>
+</div>
+</section>
+
+<!-- 5. Your spots -->
+<section>
+<div style="padding:0 20px;display:flex;justify-content:space-between;align-items:baseline"><h2 class="h2">Your spots</h2><a href="MapAlerts.dc.html" style="font-size:13px">Alerts</a></div>
+<div style="display:flex;gap:8px;overflow-x:auto;padding:10px 20px 0">
+<a href="MapSpot.dc.html" class="card" style="flex:0 0 150px;padding:12px;color:#FBEFE8"><div style="color:#F7B58F">★</div><div style="font-size:13px;font-weight:600;margin-top:4px">Calicut Beach</div><div class="mut" style="font-size:12px">4 this week</div></a>
+<a href="MapSpot.dc.html" class="card" style="flex:0 0 150px;padding:12px;color:#FBEFE8"><div style="color:#F7B58F">★</div><div style="font-size:13px;font-weight:600;margin-top:4px">[Partner cafe]</div><div class="mut" style="font-size:12px">3 this week</div></a>
+<a href="MapExplore.dc.html" class="card" style="flex:0 0 120px;padding:12px;color:#B8A6C9;border-style:dashed;display:flex;align-items:center;justify-content:center;font-size:13px">+ Add spot</a>
+</div>
+</section>
+
+<!-- 6. Quick host -->
+<section style="padding:0 20px">
+<h2 class="h2">Host in one tap</h2>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+<a href="One_Create.dc.html" class="card" style="display:flex;align-items:center;gap:12px;color:#FBEFE8"><span style="width:36px;height:36px;border-radius:10px;background:#F7B58F;flex-shrink:0"></span><span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">Coffee 1+1 · Tomorrow 5:00 PM</span><span style="display:block;font-size:12px;color:#B8A6C9">At your spot [Partner cafe] · ready to publish</span></span><span style="font-weight:700;color:#F0508A">›</span></a>
+<a href="Grp_Create.dc.html" class="card" style="display:flex;align-items:center;gap:12px;color:#FBEFE8"><span style="width:36px;height:36px;border-radius:10px;background:#7EE0B0;flex-shrink:0"></span><span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">Sunrise walk 3+3 · Sunday</span><span style="display:block;font-size:12px;color:#B8A6C9">4 walks planned at Calicut Beach this weekend</span></span><span style="font-weight:700;color:#F0508A">›</span></a>
+</div>
+</section>
+
+<!-- 7. Your record -->
+<section style="margin:0 20px;padding:12px 14px;border-radius:14px;background:#1B0E2D;border:1px solid #3A2352;display:flex;align-items:center;gap:12px">
+<span style="font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#7EE0B0;color:#170A26">Reliable</span>
+<span style="flex:1;font-size:13px">4 meetups · 0 no-shows · hosts see this</span><a href="Safety.dc.html" style="font-size:12px">Record</a>
+</section>
+
+<!-- prototype only: switch home state -->
+<div style="margin:0 20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="mut" style="font-size:11px">Prototype: home when</span><sc-for list="{{states}}" as="s" hint-placeholder-count="3"><button class="{{s.cls}}" style="min-height:30px;font-size:12px" onClick="{{s.pick}}">{{s.label}}</button></sc-for></div>
+</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#1B0E2D;border-top:1px solid #3A2352;display:flex;align-items:flex-start;justify-content:space-around;padding-top:10px;box-sizing:border-box">
+<a href="Home_Fresh.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#FBEFE8;min-width:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+<a href="MapExplore.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#B8A6C9;min-width:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</a>
+<a href="CreatePick.dc.html" aria-label="Create meetup" style="width:52px;height:52px;margin-top:-22px;border-radius:999px;background:#F0508A;display:flex;align-items:center;justify-content:center;color:#170A26;box-shadow:0 0 0 6px #170A26"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a href="MyMeetups.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#B8A6C9;min-width:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Meetups</a>
+<a href="Profile.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#B8A6C9;min-width:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { mode: 'fresh', vibe: null }; }
+renderVals() {
+  const s = this.state;
+  const ICON = {
+    Coffee: 'M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5M3 21h14',
+    Walk: 'M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2.5-6-2.5-2.5 1.2-4.5 3.8 3.5h3M9.5 12.5l-2.5 1.5-1 4',
+    Football: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5l3.8 2.8-1.4 4.4h-4.8l-1.4-4.4zM12 3v4.5M15.8 10.3l4.6-1.5M14.4 14.7l2.8 3.9M9.6 14.7l-2.8 3.9M8.2 10.3l-4.6-1.5',
+    Brunch: 'M7 3v7a2 2 0 0 0 2 2v9M5 3v5M9 3v5M17 3c-2.5 2-2.5 7 0 9v9',
+    Sunset: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M4.6 10.6l2.1 1.2M19.4 10.6l-2.1 1.2M8 21h8',
+    Games: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+    Drive: 'M5 16v-4l2-5h10l2 5v4zM5 12h14M5 16v2.5M19 16v2.5M8 14h.01M16 14h.01',
+    Party: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0zM20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0z'
+  };
+  const V = [['Coffee','#F7B58F',6],['Walk','#7EE0B0',4],['Football','#B79CFF',2],['Brunch','#F0508A',3],['Sunset','#FF9F6B',2],['Games','#8FD3FF',2],['Drive','#C6B5FF',1],['Party','#FFD166',1]];
+  const vibes = V.map(v => { const on = s.vibe === v[0], dim = s.vibe && !on;
+    return { name: v[0], color: v[1], icon: ICON[v[0]], count: v[2] >= 3 ? v[2] + ' this week' : 'New', op: dim ? 0.35 : 1, pick: () => this.setState({ vibe: on ? null : v[0] }),
+      style: 'padding:10px 4px;border-radius:14px;color:#FBEFE8;text-align:center;' + (on ? 'border:2px solid #F0508A;background:#2E1442' : 'border:1px solid #3A2352;background:#24123A') }; });
+  const COL = Object.fromEntries(V.map(v => [v[0], v[1]]));
+  const M = [
+    ['Coffee','1+1','Today 7:00 PM','[Partner cafe], Beach Road','Your seat: 1 left','One_Join.dc.html'],
+    ['Walk','3+3','Sun 6:00 AM','Calicut Beach · Lighthouse gate','Men: 1 seat left','Grp_Join.dc.html'],
+    ['Football','5+5','Fri 8:00 PM','[Partner turf], Mavoor Road','Men: 2 seats left','Grp_Join.dc.html'],
+    ['Games','2+2','Sat 4:00 PM','[Partner cafe], Beach Road','Men: 1 seat left','Grp_Join.dc.html'],
+    ['Coffee','1+1','Sun 4:30 PM','[Cafe], Mananchira','Your seat: 1 left','One_Join.dc.html']
+  ];
+  const seats = M.filter(m => !s.vibe || m[0] === s.vibe).map(m => ({ vibe: m[0].toUpperCase(), color: COL[m[0]], fmt: m[1], when: m[2], where: m[3], left: m[4], href: m[5] }));
+  const hour = s.mode === 'dayof' ? 'Good morning, Rahul' : 'Good evening, Rahul';
+  return {
+    greeting: hour, vibes, seats, noSeats: seats.length === 0, vibeName: (s.vibe || '').toLowerCase(),
+    seatsTitle: s.vibe ? s.vibe + ' · seats for you' : 'Seats open for you',
+    isFresh: s.mode === 'fresh', isBooked: s.mode === 'booked', isDayOf: s.mode === 'dayof',
+    states: [['fresh','No plans'],['booked','Booked'],['dayof','Meetup today']].map(x => ({ label: x[1], cls: s.mode === x[0] ? 'chip on' : 'chip', pick: () => this.setState({ mode: x[0] }) }))
+  };
+}
+}
+</script>
+</body>
+</html>

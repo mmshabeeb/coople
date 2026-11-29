@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Group talk timer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Grp_TapTalk.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Morning walk · 3+3</div><h1 class="h1" style="font-size:20px">Group check-in</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:14px">
+<section class="card">
+<div style="display:flex;justify-content:space-between"><h2 class="h2">Checked in</h2><span style="font-weight:600;color:#7EE0B0">{{count}} of 6</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="{{r.dot}}">{{r.mark}}</span><span style="flex:1">{{r.name}}</span><span class="mut" style="font-size:12px">{{r.note}}</span></div></sc-for></div>
+</section>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
+<div class="card" style="font-size:13px;line-height:1.5;border-color:#F7B58F">The 15-minute timer starts when everyone has checked in. If An*** isn't here by <b>6:30 AM</b>, she's marked no-show and the timer starts for the 5 of you.</div>
+<button class="btn2" style="border-style:dashed;color:#B8A6C9" onClick="{{arrive}}">Prototype: An*** arrives and taps</button>
+</sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0">
+<div style="font-family:Outfit,sans-serif;font-size:64px;font-weight:700">14:59</div>
+<div class="mut" style="font-size:13px">on all 6 phones · walk and talk</div>
+</div>
+<div class="card" style="font-size:13px;line-height:1.5">At 0:00 each of you privately picks Connect or Pass for each of the 3 people of the other gender. The walk carries on after.</div>
+<a href="Pick.dc.html" class="btn">Prototype: skip to Connect or Pass</a>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { all: false }; }
+renderVals() {
+  const all = this.state.all;
+  const ok = 'width:22px;height:22px;border-radius:999px;background:#7EE0B0;color:#170A26;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700';
+  const no = 'width:22px;height:22px;border-radius:999px;border:2px solid #3A2352;box-sizing:border-box';
+  const R = [['Neh*** · host','Bluetooth',true],['Div***','QR',true],['An***','Not arrived',all],['Rah***','Bluetooth',true],['Ame***','Bluetooth',true],['You','Bluetooth',true]];
+  const rows = R.map(r => ({ name: r[0], note: r[2] ? (r[1] === 'Not arrived' ? 'Bluetooth' : r[1]) : r[1], dot: r[2] ? ok : no, mark: r[2] ? '✓' : '' }));
+  return { rows, count: R.filter(r => r[2]).length, waiting: !all, running: all, arrive: () => this.setState({ all: true }) };
+}
+}
+</script>
+</body>
+</html>

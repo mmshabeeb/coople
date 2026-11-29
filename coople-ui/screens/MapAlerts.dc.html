@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — My spots and alerts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="MapExplore.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Spot alerts</div><h1 class="h1" style="font-size:20px">My spots</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{spots}}" as="p" hint-placeholder-count="3">
+<section class="card">
+<div style="display:flex;align-items:center;gap:10px"><span style="color:#F7B58F;font-size:18px">★</span><div style="flex:1"><div style="font-size:15px;font-weight:600">{{p.name}}</div><div class="mut" style="font-size:12px">{{p.meta}}</div></div>
+<button class="{{p.onCls}}" onClick="{{p.toggle}}">{{p.onLabel}}</button></div>
+<sc-if value="{{p.on}}" hint-placeholder-val="{{true}}"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><sc-for list="{{p.kinds}}" as="k" hint-placeholder-count="3"><button class="{{k.cls}}" onClick="{{k.pick}}">{{k.label}}</button></sc-for></div></sc-if>
+</section>
+</sc-for>
+<a href="MapExplore.dc.html" class="btn2">+ Add a spot from the map</a>
+<h2 class="h2" style="margin-top:6px">Recent alerts</h2>
+<sc-for list="{{recent}}" as="r" hint-placeholder-count="3"><a href="{{r.href}}" style="display:block;padding:12px;border-radius:14px;background:#1B0E2D;border:1px solid #3A2352;color:#FBEFE8"><div style="font-size:14px">{{r.text}}</div><div class="mut" style="font-size:12px;margin-top:2px">{{r.when}}</div></a></sc-for>
+<div class="mut" style="font-size:12px;line-height:1.5">Alerts only fire when a seat is open for your gender. Max 3 alerts a day.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { on: { 0: true, 1: true, 2: false }, kind: { 0: ['Any format'], 1: ['1+1 only'], 2: ['Any format'] } }; }
+renderVals() {
+  const s = this.state;
+  const S = [['Calicut Beach, lighthouse end','Beach · 4 meetups this week'],['[Partner cafe], Beach Road','Cafe · 3 meetups this week'],['[Partner turf], Mavoor Road','Turf · 1 meetup this week']];
+  const spots = S.map((x, i) => ({ name: x[0], meta: x[1], on: !!s.on[i], onLabel: s.on[i] ? 'Alerts on' : 'Alerts off', onCls: s.on[i] ? 'chip on' : 'chip',
+    toggle: () => this.setState({ on: { ...s.on, [i]: !s.on[i] } }),
+    kinds: ['Any format','1+1 only','Groups only','Mornings','Evenings'].map(k => ({ label: k, cls: (s.kind[i] || []).includes(k) ? 'chip on' : 'chip',
+      pick: () => { const cur = s.kind[i] || []; const fmt = ['Any format','1+1 only','Groups only']; let next;
+        if (fmt.includes(k)) next = [...cur.filter(c => !fmt.includes(c)), k]; else next = cur.includes(k) ? cur.filter(c => c !== k) : [...cur, k];
+        this.setState({ kind: { ...s.kind, [i]: next } }); } })) }));
+  const recent = [
+    { text: 'New 1+1 coffee at [Partner cafe] · Sat 5:00 PM · seat open for you', when: '12 min ago', href: 'One_Join.dc.html' },
+    { text: 'New 3+3 sunrise walk at Calicut Beach · Sun 6:00 AM', when: 'Yesterday', href: 'Grp_Join.dc.html' },
+    { text: 'A man\u2019s seat opened in Mixed 5-a-side · Fri 8:00 PM', when: '2 days ago', href: 'Grp_Join.dc.html' }
+  ];
+  return { spots, recent };
+}
+}
+</script>
+</body>
+</html>

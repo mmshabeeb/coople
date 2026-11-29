@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Request box</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Home_Fresh.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Everything waiting for you</div><h1 class="h1" style="font-size:20px">Request box</h1></div></header>
+<div style="padding:0 20px 8px"><div role="tablist" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#24123A;border-radius:12px;padding:4px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{false}}"><span style="margin-left:4px;padding:0 6px;border-radius:999px;background:#170A26;color:#F7B58F;font-size:11px">{{t.badge}}</span></sc-if></button></sc-for></div></div>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:12px">
+
+<sc-if value="{{tabInvites}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{invites}}" as="v" hint-placeholder-count="2">
+<div class="card" style="{{v.cardStyle}}">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div><div style="font-size:11px;font-weight:700;color:#F7B58F;letter-spacing:.5px">{{v.kicker}}</div><div style="font-size:16px;font-weight:600;margin-top:4px">{{v.when}}</div><div class="mut" style="font-size:12px;margin-top:2px">{{v.where}}</div></div>
+<span style="font-size:11px;padding:3px 8px;border-radius:999px;background:#3A2352;flex-shrink:0">Invite</span></div>
+<div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+<div class="av" style="background:#5B4478;width:36px;height:36px;font-size:13px">{{v.i}}</div>
+<div style="flex:1"><div style="font-size:14px;font-weight:600">{{v.host}} invited you</div><div class="mut" style="font-size:12px">{{v.record}}</div></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><sc-for list="{{v.vibes}}" as="t" hint-placeholder-count="2"><span style="padding:4px 10px;border-radius:999px;background:#3A2352;font-size:12px">{{t}}</span></sc-for></div>
+<sc-if value="{{v.pending}}" hint-placeholder-val="{{true}}">
+<div class="mut" style="font-size:12px;margin-top:10px">{{v.expires}}</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn2" style="height:44px" onClick="{{v.decline}}">Decline</button><button class="btn" style="height:44px;font-size:14px" onClick="{{v.accept}}">Accept</button></div>
+</sc-if>
+<sc-if value="{{v.paying}}" hint-placeholder-val="{{false}}">
+<div style="margin-top:12px;padding:12px;border-radius:12px;background:#2E1442;border:1px solid #F0508A"><div style="font-size:14px;font-weight:600">Pay the refundable [₹99] deposit</div><div style="font-size:12px;color:#F7B58F;margin-top:2px">Seat held for 14:52</div>
+<button class="btn" style="height:44px;font-size:14px;margin-top:10px" onClick="{{v.pay}}">Pay and confirm</button></div>
+</sc-if>
+<sc-if value="{{v.hasNote}}" hint-placeholder-val="{{false}}"><div style="margin-top:10px;font-size:13px;font-weight:600;color:{{v.noteColor}}">{{v.note}}</div></sc-if>
+</div>
+</sc-for>
+<div class="mut" style="font-size:12px;line-height:1.5">Declining is private: the host only sees "Not available". Turn invites off any time in Safety centre.</div>
+</sc-if>
+
+<sc-if value="{{tabRequests}}" hint-placeholder-val="{{false}}">
+<div class="lbl">Coffee · 1+1 · Sun 4:30 PM · woman seat</div>
+<sc-for list="{{requests}}" as="r" hint-placeholder-count="2">
+<div class="card" style="display:flex;gap:12px;align-items:center;{{r.style}}">
+<div class="av" style="background:#7A4A5E">{{r.i}}</div>
+<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{r.name}}, {{r.age}}</div><div class="mut" style="font-size:12px">{{r.meta}}</div></div>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{true}}"><button class="chip" onClick="{{r.no}}" aria-label="Decline">✕</button><button class="chip on" onClick="{{r.yes}}">Accept</button></sc-if>
+<sc-if value="{{r.done}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;font-weight:600;color:{{r.color}}">{{r.status}}</span></sc-if>
+</div>
+</sc-for>
+<a href="One_Find.dc.html" class="btn2">Not the right fit? Find your Coople</a>
+</sc-if>
+
+<sc-if value="{{tabSent}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{sent}}" as="x" hint-placeholder-count="3">
+<div class="card" style="display:flex;gap:12px;align-items:center">
+<div class="av" style="background:#7A4A5E">{{x.i}}</div>
+<div style="flex:1"><div style="font-size:14px;font-weight:600">{{x.name}}</div><div class="mut" style="font-size:12px">{{x.meetup}}</div></div>
+<span style="font-size:12px;font-weight:600;color:{{x.color}}">{{x.status}}</span>
+</div>
+</sc-for>
+<a href="One_Find.dc.html" class="btn2">Open Find your Coople</a>
+</sc-if>
+
+<sc-if value="{{tabUpdates}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{updates}}" as="n" hint-placeholder-count="4">
+<a href="{{n.href}}" style="display:flex;gap:12px;padding:12px;border-radius:14px;background:#1B0E2D;border:1px solid #3A2352;color:#FBEFE8">
+<span style="width:10px;height:10px;border-radius:999px;background:{{n.color}};margin-top:5px;flex-shrink:0"></span>
+<span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">{{n.title}}</span><span style="display:block;font-size:12px;color:#D9CCE6;margin-top:2px">{{n.body}}</span><span style="display:block;font-size:11px;color:#B8A6C9;margin-top:4px">{{n.when}}</span></span></a>
+</sc-for>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { tab: 'Invites', inv: { a: 'pending', b: 'pending' }, req: {} }; }
+renderVals() {
+  const s = this.state;
+  const I = [
+    { id: 'a', kicker: 'COFFEE · 1+1', when: 'Sat 5:00 PM', where: '[Partner cafe], Beach Road · Table by the front window', i: 'A', host: 'Ame***, 26', record: '3 meetups · 0 no-shows · 4.7 host score', vibes: ['Coffee meetup','Board games'], expires: 'Answer by Sat 2:00 PM' },
+    { id: 'b', kicker: 'BEACH SUNSET · 1+1', when: 'Sun 5:15 PM', where: 'Calicut Beach · Main beach entrance', i: 'R', host: 'Rah***, 29', record: '5 meetups · 4.6 host score', vibes: ['Beach sunset','Morning walk'], expires: 'Answer by Sun 2:15 PM' }
+  ];
+  const set = (id, v) => this.setState({ inv: { ...s.inv, [id]: v } });
+  const invites = I.map(v => {
+    const st = s.inv[v.id];
+    const note = st === 'declined' ? 'Declined. The host only sees "Not available".' : st === 'confirmed' ? 'You\u2019re in. Seat confirmed: 1 man + 1 woman.' : '';
+    return { ...v, pending: st === 'pending', paying: st === 'paying', hasNote: !!note, note,
+      noteColor: st === 'confirmed' ? '#7EE0B0' : '#B8A6C9', cardStyle: st === 'declined' ? 'opacity:0.55' : (st === 'confirmed' ? 'border-color:#7EE0B0' : ''),
+      accept: () => set(v.id, 'paying'), decline: () => set(v.id, 'declined'), pay: () => set(v.id, 'confirmed') };
+  });
+  const R = [ { id: 'r1', i: 'N', name: 'Neh***', age: 25, meta: '6 meetups · 0 no-shows · shares 3 vibes' }, { id: 'r2', i: 'D', name: 'Div***', age: 27, meta: '2 meetups · shares 2 vibes' } ];
+  const anyAccepted = Object.values(s.req).includes('acc');
+  const requests = R.map(r => { const st = s.req[r.id] || (anyAccepted ? 'wait' : null);
+    return { ...r, open: !st, done: !!st, status: st === 'acc' ? 'Accepted · paying' : st === 'no' ? 'Declined' : 'Moved to waitlist', color: st === 'acc' ? '#7EE0B0' : '#B8A6C9', style: st && st !== 'acc' ? 'opacity:0.55' : '',
+      yes: () => this.setState({ req: { ...s.req, [r.id]: 'acc' } }), no: () => this.setState({ req: { ...s.req, [r.id]: 'no' } }) }; });
+  const sent = [
+    { i: 'F', name: 'Fat***', meetup: 'Coffee 1+1 · Sun 4:30 PM', status: 'Waiting', color: '#F7B58F' },
+    { i: 'S', name: 'San***', meetup: 'Coffee 1+1 · Sun 4:30 PM', status: 'Not available', color: '#B8A6C9' },
+    { i: 'R', name: 'Riy***', meetup: 'Coffee 1+1 · last week', status: 'Expired', color: '#B8A6C9' }
+  ];
+  const updates = [
+    { title: 'Neh*** has arrived', body: 'Open Tap & Talk to find each other', when: 'now', color: '#7EE0B0', href: 'TapTalk.dc.html' },
+    { title: 'New meetup at your spot', body: '1+1 coffee at [Partner cafe] · Sat 5:00 PM', when: '3 h ago', color: '#F7B58F', href: 'MapSpot.dc.html' },
+    { title: 'Results are ready', body: 'Your sunrise walk results are in', when: 'Yesterday', color: '#F0508A', href: 'Grp_Results.dc.html' },
+    { title: 'Cut-off in 3 hours', body: 'Your 3+3 walk needs 1 more man', when: 'Yesterday', color: '#F7B58F', href: 'Grp_Host.dc.html' }
+  ];
+  const pendingInv = Object.values(s.inv).filter(v => v === 'pending' || v === 'paying').length;
+  const openReq = R.filter(r => !s.req[r.id] && !anyAccepted).length;
+  const seg = (on) => 'min-height:34px;border-radius:9px;border:0;font-size:12px;display:flex;align-items:center;justify-content:center;' + (on ? 'background:#F0508A;color:#170A26;font-weight:700' : 'background:transparent;color:#D9CCE6');
+  const T = [['Invites', pendingInv], ['Requests', openReq], ['Sent', 0], ['Updates', 0]];
+  return {
+    invites, requests, sent, updates,
+    tabInvites: s.tab === 'Invites', tabRequests: s.tab === 'Requests', tabSent: s.tab === 'Sent', tabUpdates: s.tab === 'Updates',
+    tabs: T.map(t => ({ label: t[0], badge: t[1], hasBadge: t[1] > 0, style: seg(s.tab === t[0]), pick: () => this.setState({ tab: t[0] }) }))
+  };
+}
+}
+</script>
+</body>
+</html>

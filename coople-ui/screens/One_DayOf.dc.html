@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — 1+1 day of</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="One_Join.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Today · coffee · 1+1</div><h1 class="h1" style="font-size:20px">Starts in 1 h 20 min</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 120px;display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{arrived}}" hint-placeholder-val="{{false}}">
+<a href="TapTalk.dc.html" style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#1E3B33;border:1px solid #7EE0B0;color:#FBEFE8">
+<span style="width:10px;height:10px;border-radius:999px;background:#7EE0B0;flex-shrink:0"></span>
+<span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">Neh*** has arrived</span><span style="display:block;font-size:12px;color:#D9CCE6">Open Tap &amp; Talk to find each other</span></span><span style="font-weight:700">›</span></a>
+</sc-if>
+<section class="card" style="display:flex;gap:12px">
+<div style="width:84px;height:84px;border-radius:12px;background:#3A2352;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#B8A6C9;text-align:center">Spot photo</div>
+<div><div class="lbl">Meeting spot</div><div style="font-size:15px;font-weight:600;margin-top:4px">Table by the front window</div><div class="mut" style="font-size:12px;margin-top:2px">[Partner cafe], Beach Road · 1.2 km</div><a href="MapSpot.dc.html" style="font-size:13px;display:inline-block;margin-top:6px">Open spot</a></div>
+</section>
+<section class="card"><div class="lbl">Ready check</div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="{{c.dot}}">{{c.mark}}</span><span style="flex:1">{{c.label}}</span><span class="mut" style="font-size:12px">{{c.note}}</span></div></sc-for>
+</div></section>
+<section class="card"><div style="display:flex;justify-content:space-between"><h2 class="h2">Updates</h2><span class="mut" style="font-size:11px">Preset only</span></div>
+<div style="font-size:14px;margin-top:8px"><b style="color:#F7B58F">Neh***</b> On my way</div>
+<div style="display:flex;gap:6px;margin-top:8px"><button class="chip">See you soon</button></div></section>
+<div class="mut" style="font-size:12px;line-height:1.5">Keep Coople open when you get close. Tap &amp; Talk and photos open within 150 m of the spot.</div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;background:#1B0E2D;border-top:1px solid #3A2352;display:flex;flex-direction:column;gap:8px">
+<button class="btn2" style="border-style:dashed;color:#B8A6C9" onClick="{{simulate}}">{{simLabel}}</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { arrived: false }; }
+renderVals() {
+  const ok = 'width:22px;height:22px;border-radius:999px;background:#7EE0B0;color:#170A26;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700';
+  const warn = 'width:22px;height:22px;border-radius:999px;background:#F7B58F;color:#170A26;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700';
+  const checks = [
+    { label: 'Location while using the app', note: 'On', dot: ok, mark: '✓' },
+    { label: 'Bluetooth', note: 'On', dot: ok, mark: '✓' },
+    { label: 'Microphone for Tap & Talk', note: 'Allowed', dot: ok, mark: '✓' },
+    { label: 'Battery', note: '18% · charge up', dot: warn, mark: '!' }
+  ];
+  const a = this.state.arrived;
+  return { checks, arrived: a, simLabel: a ? 'Prototype: reset' : 'Prototype: she arrives at the spot', simulate: () => this.setState({ arrived: !a }) };
+}
+}
+</script>
+</body>
+</html>

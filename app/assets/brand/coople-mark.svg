@@ -1,0 +1,7 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="ra" x1="10.239999999999995" y1="299.3898305084746" x2="588.5396610169491" y2="724.6101694915254" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#FFE3CF"/><stop offset=".45" stop-color="#FF9A8B"/><stop offset="1" stop-color="#F0508A"/></linearGradient>
+<linearGradient id="rb" x1="435.46033898305086" y1="724.6101694915254" x2="1013.76" y2="299.3898305084746" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#E8459A"/><stop offset=".55" stop-color="#B456E8"/><stop offset="1" stop-color="#D9A2FF"/></linearGradient>
+<filter id="rs" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="-15.307932203389832" dy="6.1231728813559325" stdDeviation="21.431105084745766" flood-color="#3B0A3F" flood-opacity=".6"/></filter>
+</defs><circle cx="299.3898305084746" cy="512.0" r="212.61016949152543" fill="none" stroke="url(#ra)" stroke-width="153.0793220338983"/><circle cx="724.6101694915254" cy="512.0" r="212.61016949152543" fill="none" stroke="url(#rb)" stroke-width="153.0793220338983" filter="url(#rs)"/></svg>

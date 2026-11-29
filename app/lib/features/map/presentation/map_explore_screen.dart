@@ -1,0 +1,769 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/theme/coople_theme.dart';
+import '../../../core/widgets/coople_icons.dart';
+import '../../../core/widgets/coople_widgets.dart';
+import '../../../data/models.dart';
+import '../domain/map_models.dart';
+import 'discovery_controller.dart';
+
+class MapExploreScreen extends ConsumerWidget {
+  const MapExploreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filters = ref.watch(discoveryFilterProvider);
+    final filterCtrl = ref.read(discoveryFilterProvider.notifier);
+    final snapshotAsync = ref.watch(discoverySnapshotProvider);
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: snapshotAsync.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: CoopleColors.pink),
+          ),
+          error: (err, _) => Padding(
+            padding: const EdgeInsets.all(20),
+            child: CoopleErrorBanner(message: err.toString()),
+          ),
+          data: (snapshot) {
+            final shownMeetups = filters.selectedVenueId == null
+                ? snapshot.meetups
+                : snapshot.meetups
+                    .where((m) => m.venueId == filters.selectedVenueId)
+                    .toList();
+
+            MapVenue? selectedVenue;
+            if (filters.selectedVenueId != null) {
+              for (final v in snapshot.venues) {
+                if (v.id == filters.selectedVenueId) selectedVenue = v;
+              }
+            }
+
+            final sheetTitle = selectedVenue != null
+                ? selectedVenue.name
+                : '${snapshot.meetups.length} meetups ${filters.when == WhenFilter.any ? 'upcoming' : filters.when.label.toLowerCase()}';
+
+            return Stack(
+              children: [
+                // Venue-only map layer (never shows user pins)
+                Positioned.fill(
+                  child: AppConfig.hasMapsApiKey
+                      ? _GoogleVenueMap(
+                          venues: snapshot.venues,
+                          vibes: snapshot.vibes,
+                          onSelectVenue: filterCtrl.selectVenue,
+                        )
+                      : _FallbackCalicutMap(
+                          venues: snapshot.venues,
+                          vibes: snapshot.vibes,
+                          selectedVenueId: filters.selectedVenueId,
+                          onSelectVenue: filterCtrl.selectVenue,
+                        ),
+                ),
+
+                // Top filter bar
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                    decoration: const BoxDecoration(
+                      color: CoopleColors.bg,
+                      border: Border(
+                        bottom: BorderSide(color: CoopleColors.border),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            _RoundMapIconBtn(
+                              label: 'List view',
+                              svgPath: CoopleSvgPaths.list,
+                              onTap: () => context.go('/home'),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: CoopleColors.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    for (final w in const [
+                                      WhenFilter.today,
+                                      WhenFilter.tomorrow,
+                                      WhenFilter.weekend,
+                                    ])
+                                      Expanded(
+                                        child: InkWell(
+                                          onTap: () => filterCtrl.setWhen(
+                                            filters.when == w
+                                                ? WhenFilter.any
+                                                : w,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(9),
+                                          child: Container(
+                                            height: 36,
+                                            decoration: BoxDecoration(
+                                              color: filters.when == w
+                                                  ? CoopleColors.pink
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(9),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              w.label,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: filters.when == w
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w400,
+                                                color: filters.when == w
+                                                    ? CoopleColors.bg
+                                                    : CoopleColors.subtext,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                _RoundMapIconBtn(
+                                  key: const Key('map_all_filters_btn'),
+                                  label: 'All filters',
+                                  svgPath: CoopleSvgPaths.sliders,
+                                  onTap: () => context.push('/map/filters'),
+                                ),
+                                Positioned(
+                                  top: -2,
+                                  right: -2,
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 18,
+                                      minHeight: 18,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: CoopleColors.pink,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '${filters.activeCount}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: CoopleColors.bg,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 40,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _QuickChip(
+                                  label: 'All formats',
+                                  selected: filters.formats.isEmpty,
+                                  onTap: () => filterCtrl.setQuickFormat({}),
+                                ),
+                                const SizedBox(width: 6),
+                                _QuickChip(
+                                  label: '1+1',
+                                  selected: filters.formats
+                                      .contains(FormatFilter.oneOnOne) &&
+                                      filters.formats.length == 1,
+                                  onTap: () => filterCtrl.setQuickFormat(
+                                    {FormatFilter.oneOnOne},
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                _QuickChip(
+                                  label: 'Groups',
+                                  selected: filters.formats
+                                          .contains(FormatFilter.smallGroup) ||
+                                      filters.formats
+                                          .contains(FormatFilter.bigGroup),
+                                  onTap: () => filterCtrl.setQuickFormat({
+                                    FormatFilter.smallGroup,
+                                    FormatFilter.bigGroup,
+                                  }),
+                                ),
+                                const SizedBox(width: 6),
+                                _QuickChip(
+                                  label: '★ My spots',
+                                  selected: filters.onlyMySpots,
+                                  onTap: filterCtrl.toggleMySpots,
+                                ),
+                                const SizedBox(width: 6),
+                                _QuickChip(
+                                  key: const Key('map_seats_for_me_chip'),
+                                  label: 'Seats for me',
+                                  selected: filters.seatsForMe,
+                                  onTap: filterCtrl.toggleSeatsForMe,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 36,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              _VibeChip(
+                                label: 'All',
+                                color: CoopleColors.border,
+                                selected: filters.vibeId == null,
+                                onTap: () => filterCtrl.setVibeId(null),
+                              ),
+                              for (final v in snapshot.vibes) ...[
+                                const SizedBox(width: 6),
+                                _VibeChip(
+                                  label: v.name.split(' ').first,
+                                  color: CoopleSvgPaths.vibeColor(v.icon),
+                                  selected: filters.vibeId == v.id,
+                                  onTap: () => filterCtrl.setVibeId(
+                                    filters.vibeId == v.id ? null : v.id,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Bottom results sheet
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 22),
+                    decoration: const BoxDecoration(
+                      color: CoopleColors.bg,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(22),
+                      ),
+                      border: Border(
+                        top: BorderSide(color: CoopleColors.border),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: CoopleColors.border,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  sheetTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              if (selectedVenue != null)
+                                InkWell(
+                                  onTap: () => context.push(
+                                    '/map/spot/${selectedVenue!.id}',
+                                  ),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      'Open spot',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: CoopleColors.peach,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (shownMeetups.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'No meetups match. Try another day or vibe.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: CoopleColors.muted,
+                              ),
+                            ),
+                          )
+                        else
+                          SizedBox(
+                            height: 138,
+                            child: ListView.separated(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 18),
+                              scrollDirection: Axis.horizontal,
+                              itemCount: shownMeetups.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 10),
+                              itemBuilder: (context, index) => _MapMeetupCard(
+                                meetup: shownMeetups[index],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _GoogleVenueMap extends StatelessWidget {
+  const _GoogleVenueMap({
+    required this.venues,
+    required this.vibes,
+    required this.onSelectVenue,
+  });
+
+  final List<MapVenue> venues;
+  final List<Vibe> vibes;
+  final ValueChanged<int?> onSelectVenue;
+
+  @override
+  Widget build(BuildContext context) {
+    final markers = venues.map((v) {
+      return Marker(
+        markerId: MarkerId('venue_${v.id}'),
+        position: LatLng(v.lat, v.lng),
+        infoWindow: InfoWindow(
+          title: '${v.isMySpot ? '★ ' : ''}${v.name}',
+          snippet: '${v.openMeetups} open meetups',
+        ),
+        onTap: () => onSelectVenue(v.id),
+      );
+    }).toSet();
+
+    return GoogleMap(
+      initialCameraPosition: const CameraPosition(
+        target: LatLng(11.2588, 75.7804),
+        zoom: 13.5,
+      ),
+      markers: markers,
+      myLocationEnabled: false, // Venue pins only, never people
+      myLocationButtonEnabled: false,
+      onTap: (_) => onSelectVenue(null),
+    );
+  }
+}
+
+class _FallbackCalicutMap extends StatelessWidget {
+  const _FallbackCalicutMap({
+    required this.venues,
+    required this.vibes,
+    required this.selectedVenueId,
+    required this.onSelectVenue,
+  });
+
+  final List<MapVenue> venues;
+  final List<Vibe> vibes;
+  final int? selectedVenueId;
+  final ValueChanged<int?> onSelectVenue;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onSelectVenue(null),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          return Stack(
+            children: [
+              CustomPaint(
+                size: Size(w, h),
+                painter: _ExploreMapBgPainter(),
+              ),
+              for (final venue in venues)
+                _buildPin(context, venue, w, h),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPin(
+    BuildContext context,
+    MapVenue venue,
+    double w,
+    double h,
+  ) {
+    // Map Calicut bounds (lng 75.75..75.81, lat 11.24..11.28) into canvas
+    final dx = ((venue.lng - 75.755) / 0.055).clamp(0.15, 0.88) * w;
+    final dy = (1 - ((venue.lat - 11.245) / 0.030).clamp(0.28, 0.72)) * h;
+    final firstVibeId = venue.vibeIds.isNotEmpty ? venue.vibeIds.first : 1;
+    final vibe = vibes.firstWhere(
+      (v) => v.id == firstVibeId,
+      orElse: () => Vibe(1, 'Coffee meetup', 1, 3, icon: 'coffee'),
+    );
+    final pinColor = CoopleSvgPaths.vibeColor(vibe.icon);
+    final selected = selectedVenueId == venue.id;
+
+    return Positioned(
+      left: dx - 28,
+      top: dy - 18,
+      child: Semantics(
+        button: true,
+        label: '${venue.name}, ${venue.openMeetups} meetups',
+        child: InkWell(
+          key: Key('map_pin_${venue.id}'),
+          onTap: () => onSelectVenue(venue.id),
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 52, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: pinColor,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? CoopleColors.text : CoopleColors.bg,
+                width: selected ? 3 : 2,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x59000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${venue.isMySpot ? '★ ' : ''}${venue.openMeetups}',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: CoopleColors.bg,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExploreMapBgPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF221236));
+    final sea = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.20, 0)
+      ..quadraticBezierTo(
+        size.width * 0.16,
+        size.height * 0.45,
+        size.width * 0.18,
+        size.height,
+      )
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(sea, Paint()..color = const Color(0xFF1A2E4A));
+
+    final road = Paint()
+      ..color = CoopleColors.border
+      ..strokeWidth = 6
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(size.width * 0.22, size.height * 0.34),
+      Offset(size.width, size.height * 0.34),
+      road,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.22, size.height * 0.54),
+      Offset(size.width, size.height * 0.54),
+      road,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.48, size.height * 0.22),
+      Offset(size.width * 0.48, size.height * 0.82),
+      road,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.77, size.height * 0.22),
+      Offset(size.width * 0.77, size.height * 0.82),
+      road,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RoundMapIconBtn extends StatelessWidget {
+  const _RoundMapIconBtn({
+    super.key,
+    required this.label,
+    required this.svgPath,
+    required this.onTap,
+  });
+
+  final String label;
+  final String svgPath;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: CoopleColors.surface,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: CoopleIcon(svgPath: svgPath, size: 18),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickChip extends StatelessWidget {
+  const _QuickChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? CoopleColors.pink : CoopleColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? CoopleColors.pink : CoopleColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? CoopleColors.bg : CoopleColors.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VibeChip extends StatelessWidget {
+  const _VibeChip({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? CoopleColors.text : CoopleColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? CoopleColors.text : color,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? CoopleColors.bg : CoopleColors.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapMeetupCard extends StatelessWidget {
+  const _MapMeetupCard({required this.meetup});
+
+  final FeedMeetup meetup;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = CoopleSvgPaths.vibeColor(meetup.vibeIcon);
+    final when = DateFormat('EEE h:mm a').format(meetup.startsAt);
+    final menLabel = meetup.menOpen <= 0 ? 'full' : '${meetup.menOpen} open';
+    final womenLabel =
+        meetup.womenOpen <= 0 ? 'full' : '${meetup.womenOpen} open';
+
+    return InkWell(
+      onTap: () => context.push('/meetup/${meetup.id}'),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 250,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: CoopleColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: CoopleColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  meetup.vibe.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CoopleColors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    meetup.sizeLabel,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              when,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              meetup.venueName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: CoopleColors.muted),
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    'Men $menLabel',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: CoopleColors.lavender,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    'Women $womenLabel',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: CoopleColors.peach,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

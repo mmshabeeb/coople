@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Favourite spots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;padding:20px 20px 26px;gap:12px">
+
+<div style="display:flex;gap:4px"><sc-for list="{{bars}}" as="b" hint-placeholder-count="8"><div style="{{b}}"></div></sc-for></div>
+<div>
+<div style="font-size:12px;color:#B8A6C9">Steps 6–7 of 8</div>
+<h1 style="margin:4px 0 0;font-family:Outfit,sans-serif;font-size:26px;font-weight:600">Favourite spots</h1>
+<p style="margin:4px 0 0;font-size:13px;color:#B8A6C9">Pick at least 2. We'll tell you when a meetup opens there.</p>
+</div>
+
+<div style="height:150px;border-radius:16px;background:#221236;position:relative;overflow:hidden;flex-shrink:0">
+<svg width="350" height="150" viewBox="0 0 350 150" aria-hidden="true">
+<path d="M0 0 L50 0 C 40 50, 60 100, 40 150 L0 150 Z" fill="#1A2E4A"/>
+<g stroke="#3A2352" stroke-width="5" fill="none"><path d="M70 30 H350"/><path d="M60 95 H350"/><path d="M150 0 V150"/><path d="M260 0 V150"/></g>
+</svg>
+<sc-for list="{{spots}}" as="p" hint-placeholder-count="4"><span style="{{p.pin}}">{{p.num}}</span></sc-for>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{spots}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#24123A;border:1px solid #3A2352">
+<span style="width:26px;height:26px;border-radius:999px;background:#3A2352;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0">{{p.num}}</span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">{{p.name}}</span><span style="display:block;font-size:11px;color:#B8A6C9">{{p.meta}}</span></span>
+<button onClick="{{p.bell}}" aria-label="Alerts for {{p.name}}" style="{{p.bellStyle}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+<button onClick="{{p.pick}}" style="{{p.addStyle}}">{{p.addLabel}}</button>
+</div>
+</sc-for>
+</div>
+
+<div>
+<div style="font-size:12px;color:#B8A6C9;margin-bottom:6px">When are you free?</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{times}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+</div>
+
+<div style="flex:1"></div>
+<div style="display:flex;gap:10px">
+<a href="OnbVibes.dc.html" aria-label="Back" style="display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;border:1px solid #3A2352;color:#FBEFE8">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<a href="Verify.dc.html" style="flex:1;display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700">Continue to verification</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { added: [0, 2], alerts: [0], times: ['Weekday evenings','Weekends'] }; }
+  renderVals() {
+    const s = this.state;
+    const bars = [1,2,3,4,5,6,7,8].map(n => 'flex:1;height:4px;border-radius:4px;background:' + (n <= 7 ? '#F0508A' : '#3A2352'));
+    const data = [
+      { name: 'Calicut Beach', meta: 'Beach · walks, sunsets · 4 meetups this week', x: 70, y: 60 },
+      { name: 'Mananchira Square', meta: 'Park · walks, coffee nearby', x: 200, y: 70 },
+      { name: 'Cafes on Beach Road', meta: 'Cafe area · coffee, board games', x: 95, y: 115 },
+      { name: 'Turfs near Mavoor Road', meta: 'Turf · football, badminton', x: 300, y: 40 }
+    ];
+    const spots = data.map((d, i) => {
+      const a = s.added.includes(i), b = s.alerts.includes(i);
+      return { num: String(i + 1), name: d.name, meta: d.meta,
+        pin: 'position:absolute;left:' + (d.x - 14) + 'px;top:' + (d.y - 14) + 'px;width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #170A26;' + (a ? 'background:#F0508A;color:#170A26' : 'background:#B8A6C9;color:#170A26'),
+        pick: () => this.setState({ added: a ? s.added.filter(x => x !== i) : [...s.added, i], alerts: a ? s.alerts.filter(x => x !== i) : s.alerts }),
+        addLabel: a ? 'Added' : 'Add',
+        addStyle: 'min-width:64px;height:36px;border-radius:10px;font-size:13px;font-weight:600;' + (a ? 'border:0;background:#F0508A;color:#170A26' : 'border:1px solid #3A2352;background:transparent;color:#FBEFE8'),
+        bell: () => { if (a) this.setState({ alerts: b ? s.alerts.filter(x => x !== i) : [...s.alerts, i] }); },
+        bellStyle: 'width:36px;height:36px;border-radius:10px;border:1px solid #3A2352;display:flex;align-items:center;justify-content:center;' + (a && b ? 'background:#3A2352;color:#F7B58F' : 'background:transparent;color:#5B4478')
+      };
+    });
+    const on = 'min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #F0508A;background:#F0508A;color:#170A26;font-size:13px;font-weight:600';
+    const off = 'min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px';
+    const times = ['Weekday mornings','Weekday evenings','Weekends'].map(l => ({ label: l, style: s.times.includes(l) ? on : off,
+      pick: () => this.setState({ times: s.times.includes(l) ? s.times.filter(x => x !== l) : [...s.times, l] }) }));
+    return { bars, spots, times };
+  }
+}
+</script>
+</body>
+</html>

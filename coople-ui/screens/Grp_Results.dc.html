@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Group results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Pick.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Morning walk · results</div><h1 class="h1" style="font-size:20px">Your results</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:14px">
+<div class="mut" style="font-size:13px">Released after you left the beach. Only mutual Connects are shown. Nobody sees who passed.</div>
+<section class="card" style="border-color:#F0508A">
+<div style="display:flex;align-items:center;gap:12px"><div class="av" style="background:#7A4A5E;width:56px;height:56px;font-size:20px">N</div>
+<div style="flex:1"><div style="font-family:Outfit,sans-serif;font-size:20px;font-weight:700;color:#F0508A">It's a Coople</div><div style="font-size:14px">You and <b>Neha</b> both connected</div></div></div>
+<div style="margin-top:12px;padding:12px;border-radius:12px;border:2px dashed #F7B58F">
+<div class="lbl" style="color:#F7B58F">Shared coupon</div><div style="font-size:15px;font-weight:600;margin-top:4px">[OFFER] off a coffee for two</div><div class="mut" style="font-size:12px">[Partner cafe], Beach Road · valid 30 days · both must check in · COOP-4F9A2C</div></div>
+<a href="Chat.dc.html" class="btn" style="margin-top:12px">Say hi to Neha</a>
+</section>
+<section class="card"><div style="font-size:14px;font-weight:600">No match with the others this time</div><div class="mut" style="font-size:12px;margin-top:4px">That's normal in groups. You can find them at future meetups.</div></section>
+<section class="card"><h2 class="h2">Rate this walk</h2>
+<div style="display:flex;gap:8px;margin-top:10px"><sc-for list="{{stars}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" aria-label="{{s.label}}" style="width:44px;height:44px;border-radius:12px;border:1px solid #3A2352;background:#1B0E2D;color:{{s.color}};font-size:20px">★</button></sc-for></div>
+<a href="Safety.dc.html" style="display:inline-block;margin-top:10px;font-size:13px">Someone made me uncomfortable</a></section>
+<a href="MapExplore.dc.html" class="btn2">Find another meetup</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { stars: 5 }; }
+renderVals() {
+  return { stars: [1,2,3,4,5].map(n => ({ label: n + ' stars', color: n <= this.state.stars ? '#F7B58F' : '#5B4478', pick: () => this.setState({ stars: n }) })) };
+}
+}
+</script>
+</body>
+</html>

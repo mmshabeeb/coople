@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Vibes and interests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;padding:20px 20px 26px;gap:12px">
+
+<div style="display:flex;gap:4px"><sc-for list="{{bars}}" as="b" hint-placeholder-count="8"><div style="{{b}}"></div></sc-for></div>
+<div>
+<div style="font-size:12px;color:#B8A6C9">Step 5 of 8</div>
+<h1 style="margin:4px 0 0;font-family:Outfit,sans-serif;font-size:26px;font-weight:600">Your vibes</h1>
+<p style="margin:4px 0 0;font-size:13px;color:#B8A6C9">Pick at least 5. We'll show you meetups that fit.</p>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{vibes}}" as="v" hint-placeholder-count="10"><button onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button></sc-for></div>
+<div style="font-size:12px;font-weight:600;color:{{countColor}}">{{countLabel}}</div>
+
+<div style="height:1px;background:#3A2352;margin:4px 0"></div>
+
+<div>
+<h2 style="margin:0;font-family:Outfit,sans-serif;font-size:18px;font-weight:600">Interests <span style="font-size:12px;font-weight:400;color:#B8A6C9">optional · up to 5 each</span></h2>
+<div role="tablist" style="display:flex;gap:6px;overflow-x:auto;margin-top:10px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start"><sc-for list="{{chips}}" as="c" hint-placeholder-count="8"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+
+<div style="flex:1"></div>
+<div style="display:flex;gap:10px">
+<a href="OnbBasics.dc.html" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;border:1px solid #3A2352;color:#FBEFE8" aria-label="Back">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<a href="OnbSpots.dc.html" style="flex:1;display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700">Continue</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { vibes: ['Coffee meetup','Morning walk','Sunday brunch','Board games'], tab: 'Food', picks: ['Malabar biryani','Street food','Filter coffee'] }; }
+  renderVals() {
+    const s = this.state;
+    const on = 'min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #F0508A;background:#F0508A;color:#170A26;font-size:13px;font-weight:600';
+    const off = 'min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px';
+    const toggle = (key, l, max) => () => { const a = s[key]; this.setState({ [key]: a.includes(l) ? a.filter(x => x !== l) : (a.length < max ? [...a, l] : a) }); };
+    const bars = [1,2,3,4,5,6,7,8].map(n => 'flex:1;height:4px;border-radius:4px;background:' + (n <= 5 ? '#F0508A' : '#3A2352'));
+    const vibes = ['Coffee meetup','Morning walk','Football','Sunday brunch','Night drive','Weekend party','Board games','Beach sunset','Badminton','Live music'].map(l => ({ label: l, style: s.vibes.includes(l) ? on : off, pick: toggle('vibes', l, 20) }));
+    const lists = {
+      Hobbies: ['Photography','Reading','Cooking','Painting','Gaming','Gardening','Writing','Dancing'],
+      Food: ['Malabar biryani','Street food','Filter coffee','Sea food','Desserts','Arabic food','Vegetarian','Chinese'],
+      Music: ['Malayalam hits','Sufi','Indie','Hip-hop','Classical','Ghazals','Pop','EDM'],
+      Sports: ['Football','Cricket','Gym','Running','Badminton','Swimming','Yoga','Cycling'],
+      Movies: ['Malayalam cinema','Thrillers','Comedy','Anime','Documentaries','K-drama','Bollywood','Sci-fi'],
+      Travel: ['Wayanad','Beaches','Road trips','Hill stations','Backpacking','Gulf trips','Temples & mosques','Camping']
+    };
+    const tabOn = 'min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#3A2352;color:#FBEFE8;font-size:13px;font-weight:600;white-space:nowrap';
+    const tabOff = 'min-height:36px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:#B8A6C9;font-size:13px;white-space:nowrap';
+    const tabs = Object.keys(lists).map(l => ({ label: l, style: s.tab === l ? tabOn : tabOff, pick: () => this.setState({ tab: l }) }));
+    const chips = lists[s.tab].map(l => ({ label: l, style: s.picks.includes(l) ? on : off, pick: toggle('picks', l, 30) }));
+    const n = s.vibes.length;
+    return { bars, vibes, tabs, chips, countLabel: n >= 5 ? n + ' picked' : n + ' of 5 picked', countColor: n >= 5 ? '#7EE0B0' : '#F7B58F' };
+  }
+}
+</script>
+</body>
+</html>

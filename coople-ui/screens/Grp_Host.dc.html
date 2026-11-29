@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Group host dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="Grp_Create.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Hosting · morning walk · Sun 6:00 AM</div><h1 class="h1" style="font-size:20px">Your 3+3 walk</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{showCutoff}}" hint-placeholder-val="{{true}}">
+<section class="card" style="border-color:#F7B58F">
+<div style="font-size:14px;font-weight:600">Cut-off in 2 h 10 min · 1 man seat still empty</div>
+<div class="mut" style="font-size:12px;margin-top:4px">At 3:00 AM it must be 3+3. Choose now or wait for the waitlist.</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn2" style="height:44px" onClick="{{shrink}}">Shrink to 2+2</button><button class="btn2" style="height:44px" onClick="{{cancel}}">Cancel, no penalty</button></div>
+</section></sc-if>
+<sc-if value="{{showResult}}" hint-placeholder-val="{{false}}"><div class="card" style="border-color:#7EE0B0;font-size:13px">{{result}}</div></sc-if>
+<section class="card">
+<div style="display:flex;justify-content:space-between"><div class="lbl" style="color:#B79CFF">Men · {{menLabel}}</div><span class="mut" style="font-size:12px">Waitlist 0</span></div>
+<div style="display:flex;gap:8px;margin-top:8px"><sc-for list="{{men}}" as="s" hint-placeholder-count="3"><div style="{{s.style}}">{{s.label}}</div></sc-for></div>
+<div style="display:flex;justify-content:space-between;margin-top:14px"><div class="lbl" style="color:#F7B58F">Women · {{womenLabel}}</div><span class="mut" style="font-size:12px">Waitlist 2</span></div>
+<div style="display:flex;gap:8px;margin-top:8px"><sc-for list="{{women}}" as="s" hint-placeholder-count="3"><div style="{{s.style}}">{{s.label}}</div></sc-for></div>
+<div class="mut" style="font-size:11px;margin-top:10px">Solid = confirmed · ring = accepted, paying deposit · dashed = open</div>
+</section>
+<div style="display:flex;gap:6px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<sc-for list="{{reqs}}" as="r" hint-placeholder-count="2">
+<div class="card" style="display:flex;gap:12px;align-items:center">
+<div class="av" style="background:{{r.bg}}">{{r.initial}}</div>
+<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{r.name}}, {{r.age}}</div><div class="mut" style="font-size:12px">{{r.stats}}</div></div>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{true}}"><button class="chip on" onClick="{{r.accept}}">Accept</button></sc-if>
+<sc-if value="{{r.done}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;color:#7EE0B0;font-weight:600">Accepted</span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{noReqs}}" hint-placeholder-val="{{false}}"><div class="mut" style="font-size:13px;text-align:center;padding:12px">No requests here yet. The women's waitlist fills any gap automatically.</div></sc-if>
+<a href="Grp_Join.dc.html" class="btn2">See what joiners see</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { tab: 'man', accepted: [], outcome: '' }; }
+renderVals() {
+  const s = this.state;
+
+  const seat = (kind, g) => {
+    const c = g === 'man' ? '#B79CFF' : '#F7B58F';
+    if (kind === 'filled') return 'width:36px;height:36px;border-radius:999px;background:' + (g === 'man' ? '#5B4478' : '#7A4A5E') + ';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600';
+    if (kind === 'host') return 'width:36px;height:36px;border-radius:999px;background:' + c + ';color:#170A26;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700';
+    if (kind === 'pending') return 'width:36px;height:36px;border-radius:999px;border:2px solid ' + c + ';display:flex;align-items:center;justify-content:center;font-size:11px;color:' + c;
+    return 'width:36px;height:36px;border-radius:999px;border:2px dashed ' + c + ';box-sizing:border-box';
+  };
+  const acceptedMen = s.accepted.length;
+  const men = [{ style: seat('filled', 'man'), label: 'R' }, { style: seat(acceptedMen > 0 ? 'pending' : 'open', 'man'), label: acceptedMen > 0 ? '15m' : '' }, { style: seat('open', 'man'), label: '' }];
+  const women = [{ style: seat('host', 'woman'), label: 'You' }, { style: seat('filled', 'woman'), label: 'D' }, { style: seat('filled', 'woman'), label: 'A' }];
+  const data = { man: [
+    { id: 'm1', name: 'Ame***', initial: 'A', age: 26, stats: '3 meetups · 0 no-shows · shares 4 vibes', bg: '#5B4478' },
+    { id: 'm2', name: 'Fah***', initial: 'F', age: 28, stats: '1 meetup · 1 late cancel', bg: '#5B4478' } ], woman: [] };
+  const list = data[s.tab].map(r => ({ ...r, open: !s.accepted.includes(r.id) && s.accepted.length < 2, done: s.accepted.includes(r.id), accept: () => this.setState({ accepted: [...s.accepted, r.id] }) }));
+  return {
+    men, women, menLabel: (1 + acceptedMen) + ' of 3', womenLabel: '3 of 3 · full',
+    tabs: [['man','Men requests (2)'],['woman','Women (full)']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'chip on' : 'chip', pick: () => this.setState({ tab: t[0] }) })),
+    reqs: list, noReqs: list.length === 0,
+    showCutoff: !s.outcome, showResult: !!s.outcome, result: s.outcome,
+    shrink: () => this.setState({ outcome: 'Shrunk to 2+2. The last woman to confirm moved to the top of the waitlist, deposit refunded. Everyone was notified.' }),
+    cancel: () => this.setState({ outcome: 'Cancelled before cut-off. All deposits refunded, no strikes.' })
+  };
+}
+}
+</script>
+</body>
+</html>

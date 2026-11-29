@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coople — Spot page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120820}
+a{color:#F7B58F;text-decoration:none}a:hover{color:#FBEFE8}
+button{font-family:inherit;cursor:pointer}
+.card{background:#24123A;border:1px solid #3A2352;border-radius:16px;padding:14px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3A2352;background:#24123A;color:#FBEFE8;font-size:13px;white-space:nowrap}
+.chip.on{background:#F0508A;border-color:#F0508A;color:#170A26;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#F0508A;color:#170A26;font-size:16px;font-weight:700;border:0;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;border:1px solid #3A2352;background:transparent;color:#FBEFE8;font-size:14px;font-weight:600;width:100%}
+.mut{color:#B8A6C9}
+.h1{margin:0;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.2}
+.h2{margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:#B8A6C9;letter-spacing:.4px;text-transform:uppercase}
+.back{width:44px;height:44px;border-radius:999px;background:#24123A;display:flex;align-items:center;justify-content:center;color:#FBEFE8;flex-shrink:0}
+.av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#170A26;color:#FBEFE8;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+<header style="display:flex;align-items:center;gap:12px;padding:16px 20px 8px"><a href="MapExplore.dc.html" class="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div style="flex:1;min-width:0"><div class="lbl" style="color:#F7B58F">Spot · beach</div><h1 class="h1" style="font-size:20px">Calicut Beach, lighthouse end</h1></div></header>
+<div style="flex:1;overflow-y:auto;padding:8px 20px 110px;display:flex;flex-direction:column;gap:14px">
+<div style="height:120px;border-radius:16px;background:#3A2352;display:flex;align-items:center;justify-content:center;color:#B8A6C9;font-size:12px">Spot photo</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="{{followCls}}" onClick="{{follow}}">{{followLabel}}</button>
+<button class="{{alertCls}}" onClick="{{alert}}">{{alertLabel}}</button>
+<span class="chip" style="display:flex;align-items:center">Public · well lit from 5:30 AM</span>
+</div>
+<section class="card"><div class="lbl">Meeting spots here</div>
+<div style="font-size:14px;line-height:1.8;margin-top:6px">Lighthouse gate · Main beach entrance</div>
+<div class="mut" style="font-size:12px">Approved by Coople. Hosts can only pick these.</div></section>
+<div style="display:flex;gap:6px"><sc-for list="{{fmts}}" as="f" hint-placeholder-count="3"><button class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for></div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+<section><div class="lbl">{{d.day}}</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><sc-for list="{{d.items}}" as="m" hint-placeholder-count="2">
+<a href="{{m.href}}" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#24123A;border:1px solid #3A2352;color:#FBEFE8">
+<div style="width:52px;text-align:center"><div style="font-size:15px;font-weight:700">{{m.time}}</div><div style="font-size:11px;color:#B8A6C9">{{m.ampm}}</div></div>
+<div style="flex:1"><div style="font-size:14px;font-weight:600">{{m.title}}</div><div style="font-size:12px;margin-top:2px"><span style="color:#B79CFF">Men {{m.men}}</span> · <span style="color:#F7B58F">Women {{m.women}}</span></div></div>
+<span style="font-size:11px;padding:3px 8px;border-radius:999px;background:#3A2352">{{m.fmt}}</span></a>
+</sc-for></div></section>
+</sc-for>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;background:#1B0E2D;border-top:1px solid #3A2352"><a href="One_Create.dc.html" class="btn">Host a meetup here</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+constructor(p){ super(p); this.state = { follow: true, alert: true, fmt: 'All' }; }
+renderVals() {
+  const s = this.state;
+  const D = [
+    ['Saturday', [['5:45','AM','Sunrise walk',1,'open','full'],['5:30','PM','Sunset walk',2,'1 open','2 open']]],
+    ['Sunday', [['6:00','AM','Sunrise walk to the lighthouse',3,'2 open','2 open'],['5:15','PM','Beach sunset',1,'full','open']]]
+  ];
+  const days = D.map(d => ({ day: d[0], items: d[1].filter(m => s.fmt === 'All' || (s.fmt === '1+1' ? m[3] === 1 : m[3] > 1)).map(m => ({
+    time: m[0], ampm: m[1], title: m[2], fmt: m[3] === 1 ? '1+1' : m[3] + '+' + m[3], men: m[4], women: m[5], href: m[3] === 1 ? 'One_Join.dc.html' : 'Grp_Join.dc.html' })) }));
+  return {
+    days, fmts: ['All','1+1','Groups'].map(f => ({ label: f, cls: (s.fmt === f || (f === 'Groups' && s.fmt === 'Group')) ? 'chip on' : 'chip', pick: () => this.setState({ fmt: f === 'Groups' ? 'Group' : f }) })),
+    followCls: s.follow ? 'chip on' : 'chip', followLabel: s.follow ? '\u2605 Following' : '\u2606 Follow spot', follow: () => this.setState({ follow: !s.follow, alert: !s.follow }),
+    alertCls: s.alert ? 'chip on' : 'chip', alertLabel: s.alert ? 'Alerts on' : 'Alerts off', alert: () => this.setState({ alert: !s.alert })
+  };
+}
+}
+</script>
+</body>
+</html>
