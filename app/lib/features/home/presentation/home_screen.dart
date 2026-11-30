@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/utils/verify_gate.dart';
 import '../../../core/widgets/coople_bottom_nav.dart';
 import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
 import '../domain/home_models.dart';
+import '../../trust/data/trust_repository.dart';
 import 'home_controller.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -21,6 +23,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   DateTime? _lastBackAt;
+
+  /// Checks selfie verification, shows gate sheet if not verified.
+  /// Returns true if the user may proceed.
+  Future<bool> _requireVerified(String action) =>
+      requireSelfieVerification(context, ref, action: action);
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +81,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onToggleVibe: (id) =>
                 ref.read(selectedHomeVibeProvider.notifier).toggle(id),
             onRefresh: () async => ref.invalidate(homeDashboardProvider),
+            onHostTap: () async {
+              final ok = await _requireVerified('host a meetup');
+              if (ok && context.mounted) context.push('/create');
+            },
+            onJoinTap: (meetupId) async {
+              final ok = await _requireVerified('join a meetup');
+              if (ok && context.mounted) context.push('/meetup/$meetupId');
+            },
           ),
         ),
       ),
@@ -83,18 +98,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerStatefulWidget {
   const _HomeContent({
     required this.data,
     required this.selectedVibeId,
     required this.onToggleVibe,
     required this.onRefresh,
+    required this.onHostTap,
+    required this.onJoinTap,
   });
 
   final HomeDashboardData data;
   final int? selectedVibeId;
   final ValueChanged<int> onToggleVibe;
   final Future<void> Function() onRefresh;
+  final Future<void> Function() onHostTap;
+  final Future<void> Function(String meetupId) onJoinTap;
+
+  @override
+  ConsumerState<_HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends ConsumerState<_HomeContent> {
+  /// Cached verification result — refreshed on every build.
+  /// null means not yet loaded.
+  bool? _isVerified;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVerified();
+  }
+
+  Future<void> _loadVerified() async {
+    final v = await ref.read(trustRepositoryProvider).isVerified();
+    if (mounted) setState(() => _isVerified = v);
+  }
+
+  HomeDashboardData get data => widget.data;
+  int? get selectedVibeId => widget.selectedVibeId;
 
   @override
   Widget build(BuildContext context) {
@@ -120,10 +162,52 @@ class _HomeContent extends StatelessWidget {
 
     return RefreshIndicator(
       color: CoopleColors.pink,
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          // ── Selfie verification banner (shown until verified) ──
+          if (_isVerified == false)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: InkWell(
+                key: const Key('home_selfie_banner'),
+                onTap: () => context.push('/verify/selfie'),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: CoopleColors.selectedBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: CoopleColors.pink),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🤳', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Complete selfie verification to host or join meetups',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Start ›',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: CoopleColors.pink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
             child: Row(
@@ -237,7 +321,10 @@ class _HomeContent extends StatelessWidget {
           // 1. What matters now
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _WhatMattersNowCard(data: data),
+            child: _WhatMattersNowCard(
+              data: data,
+              onHostTap: widget.onHostTap,
+            ),
           ),
           // 2. Needs your answer
           if (data.totalPending > 0) ...[
@@ -412,9 +499,13 @@ class _HomeContent extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 itemCount: data.openMeetups.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) => _SeatCard(
-                  meetup: data.openMeetups[index],
-                ),
+                itemBuilder: (context, index) {
+                  final m = data.openMeetups[index];
+                  return _SeatCard(
+                    meetup: m,
+                    onTap: () => widget.onJoinTap(m.id),
+                  );
+                },
               ),
             ),
           const SizedBox(height: 20),
@@ -531,7 +622,7 @@ class _HomeContent extends StatelessWidget {
                   subtitle: data.mySpots.isNotEmpty
                       ? 'At your spot ${data.mySpots.first.name} · ready to publish'
                       : 'Pick a spot and publish in seconds',
-                  onTap: () => context.push('/create'),
+                  onTap: widget.onHostTap,
                 ),
                 if (popularSpots.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -540,7 +631,7 @@ class _HomeContent extends StatelessWidget {
                     title: 'Morning walk 3+3 · Weekend',
                     subtitle:
                         '${popularSpots.first.meetupsThisWeek} meetups planned at ${popularSpots.first.name}',
-                    onTap: () => context.push('/create'),
+                    onTap: widget.onHostTap,
                   ),
                 ],
               ],
@@ -613,13 +704,17 @@ class _HomeContent extends StatelessWidget {
   }
 }
 
-class _WhatMattersNowCard extends StatelessWidget {
-  const _WhatMattersNowCard({required this.data});
+class _WhatMattersNowCard extends ConsumerWidget {
+  const _WhatMattersNowCard({
+    required this.data,
+    required this.onHostTap,
+  });
 
   final HomeDashboardData data;
+  final Future<void> Function() onHostTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = data.summary;
     final theme = Theme.of(context);
 
@@ -676,7 +771,7 @@ class _WhatMattersNowCard extends StatelessWidget {
                     child: SizedBox(
                       height: 44,
                       child: OutlinedButton(
-                        onPressed: () => context.push('/create'),
+                        onPressed: onHostTap,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: CoopleColors.text,
                           side: const BorderSide(color: CoopleColors.border),
@@ -984,9 +1079,10 @@ class _NeedsAnswerBanner extends StatelessWidget {
 }
 
 class _SeatCard extends StatelessWidget {
-  const _SeatCard({required this.meetup});
+  const _SeatCard({required this.meetup, required this.onTap});
 
   final FeedMeetup meetup;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -997,7 +1093,7 @@ class _SeatCard extends StatelessWidget {
         : 'Waitlist open';
 
     return InkWell(
-      onTap: () => context.push('/meetup/${meetup.id}'),
+      onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: 230,

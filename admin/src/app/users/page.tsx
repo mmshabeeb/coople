@@ -71,7 +71,13 @@ export default function UsersPage() {
                     <td>
                       {u.gender} · {u.age}
                     </td>
-                    <td>{u.verified}</td>
+                    <td>
+                      {u.verified === 'Yes' ? (
+                        <span className="chip chip-green">✓ Selfie verified</span>
+                      ) : (
+                        <span className="chip chip-grey">Pending</span>
+                      )}
+                    </td>
                     <td>{u.meetups}</td>
                     <td>{u.noShows}</td>
                     <td>{u.strikes}</td>

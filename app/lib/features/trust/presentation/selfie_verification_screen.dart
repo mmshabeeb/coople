@@ -40,10 +40,14 @@ class _SelfieVerificationScreenState
   late final FaceDetector _faceDetector;
   late final List<HeadChallenge> _challenges;
 
+  bool _straightCaptured = false;
   int _step = 0;
   final List<bool> _done = [false, false, false];
+  final List<Uint8List> _capturedImages = [];
+  final List<String> _capturedLabels = [];
+
   bool _isProcessingFrame = false;
-  bool _recordingVideo = false;
+  bool _capturingShot = false;
   bool _uploading = false;
   bool _submitted = false;
   String? _error;
@@ -120,6 +124,12 @@ class _SelfieVerificationScreenState
     );
   }
 
+  bool _isStraight(Face face) {
+    final yaw = (face.headEulerAngleY ?? 0).abs();
+    final pitch = (face.headEulerAngleX ?? 0).abs();
+    return yaw < 10 && pitch < 10;
+  }
+
   bool _matchesChallenge(Face face, HeadChallenge challenge) {
     final yaw = face.headEulerAngleY ?? 0;
     final pitch = face.headEulerAngleX ?? 0;
@@ -131,11 +141,40 @@ class _SelfieVerificationScreenState
     };
   }
 
+  Future<void> _captureStepPhoto(String label, {required bool isLast}) async {
+    final ctrl = _controller;
+    if (ctrl == null || !ctrl.value.isInitialized) return;
+    _capturingShot = true;
+    try {
+      if (ctrl.value.isStreamingImages) {
+        await ctrl.stopImageStream();
+      }
+      final shot = await ctrl.takePicture();
+      final bytes = await shot.readAsBytes();
+      _capturedImages.add(bytes);
+      _capturedLabels.add(label);
+
+      if (isLast) {
+        await _uploadAll();
+      } else if (mounted && ctrl.value.isInitialized) {
+        await ctrl.startImageStream(_onCameraFrame);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = formatAppError(e));
+      }
+    } finally {
+      _capturingShot = false;
+    }
+  }
+
   Future<void> _onCameraFrame(CameraImage image) async {
-    if (_isProcessingFrame || _recordingVideo || _uploading || _submitted) {
+    if (_isProcessingFrame ||
+        _capturingShot ||
+        _uploading ||
+        _submitted) {
       return;
     }
-    if (_step >= _challenges.length) return;
     _isProcessingFrame = true;
 
     try {
@@ -145,14 +184,24 @@ class _SelfieVerificationScreenState
       if (faces.isEmpty || !mounted) return;
 
       final face = faces.first;
-      if (_matchesChallenge(face, _challenges[_step])) {
+
+      if (!_straightCaptured) {
+        if (_isStraight(face)) {
+          setState(() => _straightCaptured = true);
+          await _captureStepPhoto('straight', isLast: false);
+        }
+        return;
+      }
+
+      if (_step < _challenges.length &&
+          _matchesChallenge(face, _challenges[_step])) {
+        final matchedChallenge = _challenges[_step];
+        final isLast = _step == _challenges.length - 1;
         setState(() {
           _done[_step] = true;
           _step++;
         });
-        if (_step >= _challenges.length) {
-          unawaited(_recordAndSubmit());
-        }
+        await _captureStepPhoto(matchedChallenge.name, isLast: isLast);
       }
     } catch (_) {
       // Skip malformed frame
@@ -161,27 +210,13 @@ class _SelfieVerificationScreenState
     }
   }
 
-  Future<void> _recordAndSubmit() async {
-    final ctrl = _controller;
-    if (ctrl == null || !ctrl.value.isInitialized) return;
-    setState(() => _recordingVideo = true);
+  Future<void> _uploadAll() async {
+    if (!mounted) return;
+    setState(() => _uploading = true);
     try {
-      if (ctrl.value.isStreamingImages) {
-        await ctrl.stopImageStream();
-      }
-      final selfieFile = await ctrl.takePicture();
-      final selfieBytes = await selfieFile.readAsBytes();
-
-      if (!mounted) return;
-      setState(() {
-        _recordingVideo = false;
-        _uploading = true;
-      });
-
-      await ref.read(trustRepositoryProvider).submitSelfieVideo(
-            videoBytes: selfieBytes,
-            thumbnailBytes: selfieBytes,
-            challenges: _challenges.map((c) => c.name).toList(),
+      await ref.read(trustRepositoryProvider).submitSelfieBatch(
+            images: _capturedImages,
+            labels: _capturedLabels,
           );
       if (!mounted) return;
       setState(() {
@@ -191,7 +226,6 @@ class _SelfieVerificationScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _recordingVideo = false;
         _uploading = false;
         _error = formatAppError(e);
       });
@@ -239,7 +273,7 @@ class _SelfieVerificationScreenState
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Your selfie has been captured and submitted. Our team will verify and approve it shortly—your profile will then show as Selfie Verified.',
+                    'All 4 verification photos have been submitted. Our team will verify and approve them shortly—your profile will then show as Selfie Verified.',
                     style: TextStyle(
                       fontSize: 14,
                       color: CoopleColors.subtext,
@@ -263,7 +297,9 @@ class _SelfieVerificationScreenState
     }
 
     final currentChallenge =
-        _step < _challenges.length ? _challenges[_step] : null;
+        _straightCaptured && _step < _challenges.length
+            ? _challenges[_step]
+            : null;
 
     return Scaffold(
       body: SafeArea(
@@ -293,7 +329,7 @@ class _SelfieVerificationScreenState
                           ),
                         ),
                         Text(
-                          'Follow the 3 head moves',
+                          'Straight + 3 head moves',
                           style: theme.textTheme.titleLarge,
                         ),
                       ],
@@ -307,28 +343,72 @@ class _SelfieVerificationScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   children: [
-                    // 3 random challenge status pills with green ticks
                     Row(
                       children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _straightCaptured
+                                  ? CoopleColors.greenBg
+                                  : CoopleColors.selectedBg,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: _straightCaptured
+                                    ? CoopleColors.green
+                                    : CoopleColors.pink,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _straightCaptured
+                                      ? Icons.check_circle_rounded
+                                      : Icons.face_rounded,
+                                  size: 15,
+                                  color: _straightCaptured
+                                      ? CoopleColors.green
+                                      : CoopleColors.text,
+                                ),
+                                const SizedBox(width: 3),
+                                const Flexible(
+                                  child: Text(
+                                    'Straight',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         for (var i = 0; i < _challenges.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 6,
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
                                 color: _done[i]
                                     ? CoopleColors.greenBg
-                                    : (i == _step
+                                    : (_straightCaptured && i == _step
                                         ? CoopleColors.selectedBg
                                         : CoopleColors.surface),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: _done[i]
                                       ? CoopleColors.green
-                                      : (i == _step
+                                      : (_straightCaptured && i == _step
                                           ? CoopleColors.pink
                                           : CoopleColors.border),
                                 ),
@@ -340,19 +420,19 @@ class _SelfieVerificationScreenState
                                     _done[i]
                                         ? Icons.check_circle_rounded
                                         : _challenges[i].icon,
-                                    size: 16,
+                                    size: 15,
                                     color: _done[i]
                                         ? CoopleColors.green
                                         : CoopleColors.text,
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 3),
                                   Flexible(
                                     child: Text(
                                       _challenges[i].label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
                                         color: _done[i]
                                             ? CoopleColors.green
@@ -427,25 +507,24 @@ class _SelfieVerificationScreenState
                                       ),
                                       const SizedBox(width: 10),
                                       const Text(
-                                        'Saving & submitting selfie…',
+                                        'Uploading 4 verification photos…',
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                    ] else if (_recordingVideo) ...[
+                                    ] else if (!_straightCaptured) ...[
                                       const Icon(
-                                        Icons.camera_alt_rounded,
-                                        color: CoopleColors.green,
-                                        size: 20,
+                                        Icons.face_rounded,
+                                        color: CoopleColors.peach,
+                                        size: 22,
                                       ),
                                       const SizedBox(width: 8),
                                       const Text(
-                                        'All 3 matched! Capturing selfie…',
+                                        'Look straight at the camera',
                                         style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: CoopleColors.green,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ] else if (currentChallenge != null) ...[

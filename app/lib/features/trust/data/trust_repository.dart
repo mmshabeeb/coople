@@ -48,6 +48,10 @@ abstract class TrustRepository {
   Future<bool> isVerified();
   Future<String?> latestKycStatus();
   Future<String> submitSelfie(Uint8List bytes);
+  Future<String> submitSelfieBatch({
+    required List<Uint8List> images,
+    required List<String> labels,
+  });
   Future<String> submitSelfieVideo({
     required Uint8List videoBytes,
     Uint8List? thumbnailBytes,
@@ -130,30 +134,35 @@ class RepoTrustRepository implements TrustRepository {
 
   @override
   Future<String> submitSelfie(Uint8List bytes) async {
-    return submitSelfieImages(imageBytes: bytes, challenges: const []);
+    return submitSelfieBatch(images: [bytes], labels: const ['straight']);
   }
 
-  Future<String> submitSelfieImages({
-    required Uint8List imageBytes,
-    List<String> challenges = const [],
+  @override
+  Future<String> submitSelfieBatch({
+    required List<Uint8List> images,
+    required List<String> labels,
   }) async {
     final uid = _repo.uid;
     if (uid == null) {
       throw const FormatException('Please sign in first.');
     }
-    final path = '$uid/selfie.jpg';
-    await _repo.db.storage.from('coople_storage').uploadBinary(
-          path,
-          imageBytes,
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'image/jpeg',
-          ),
-        );
+    final uploadedPaths = <String>[];
+    for (var i = 0; i < images.length; i++) {
+      final tag = i < labels.length ? labels[i] : 'step_$i';
+      final path = '$uid/selfie_verify/${i}_$tag.jpg';
+      await _repo.db.storage.from('coople_storage').uploadBinary(
+            path,
+            images[i],
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+      uploadedPaths.add(path);
+    }
     final res = await _repo.db.rpc('submit_selfie_verification', params: {
-      'p_storage_path': path,
-      'p_video_path': path,
-      'p_challenges': challenges,
+      'p_image_paths': uploadedPaths,
+      'p_challenges': labels,
     });
     return (res as String?) ?? 'pending';
   }
@@ -164,9 +173,9 @@ class RepoTrustRepository implements TrustRepository {
     Uint8List? thumbnailBytes,
     required List<String> challenges,
   }) async {
-    return submitSelfieImages(
-      imageBytes: thumbnailBytes ?? videoBytes,
-      challenges: challenges,
+    return submitSelfieBatch(
+      images: [thumbnailBytes ?? videoBytes],
+      labels: challenges.isEmpty ? const ['straight'] : challenges,
     );
   }
 
@@ -197,8 +206,10 @@ class RepoTrustRepository implements TrustRepository {
 }
 
 class PreviewTrustRepository implements TrustRepository {
+  PreviewTrustRepository({bool verified = false}) : _verified = verified;
+
   final List<UserPhotoItem> _photos = [];
-  bool _verified = false;
+  bool _verified;
 
   @override
   Future<List<UserPhotoItem>> myPhotos() async => List.unmodifiable(_photos);
@@ -234,10 +245,14 @@ class PreviewTrustRepository implements TrustRepository {
   Future<String?> latestKycStatus() async => _verified ? 'verified' : null;
 
   @override
-  Future<String> submitSelfie(Uint8List bytes) async {
-    await uploadPhoto(bytes: bytes, position: 1);
-    return 'pending';
-  }
+  Future<String> submitSelfie(Uint8List bytes) async => 'pending';
+
+  @override
+  Future<String> submitSelfieBatch({
+    required List<Uint8List> images,
+    required List<String> labels,
+  }) async =>
+      'pending';
 
   @override
   Future<String> submitSelfieVideo({

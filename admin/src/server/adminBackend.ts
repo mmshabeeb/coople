@@ -760,7 +760,7 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
   if (!admin) return store;
 
   try {
-    const [vibesRes, interestsRes, venuesRes, spotsRes, kycRes] = await Promise.all([
+    const [vibesRes, interestsRes, venuesRes, spotsRes, kycRes, usersRes] = await Promise.all([
       admin.from('vibes').select('*').order('id'),
       admin.from('interests').select('*').order('id'),
       admin.from('venues').select('id,name,type,area,partner,active').order('id'),
@@ -771,6 +771,11 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
         .limit(20),
+      admin
+        .from('profiles')
+        .select('id,first_name,gender,dob,verified_at,host_score,banned_until')
+        .order('created_at', { ascending: false })
+        .limit(50),
     ]);
 
     if (vibesRes.data && vibesRes.data.length > 0) {
@@ -850,14 +855,40 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
             const now = new Date();
             age = now.getFullYear() - dob.getFullYear();
           }
-          let videoUrl: string | null = null;
-          const refPath = k.vendor_ref ? String(k.vendor_ref) : null;
-          if (refPath && refPath.includes('/')) {
+          const rawRef = k.vendor_ref ? String(k.vendor_ref) : '';
+          let paths: string[] = [];
+          if (rawRef.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(rawRef);
+              if (Array.isArray(parsed)) {
+                paths = parsed.map(String);
+              }
+            } catch {
+              // ignore malformed JSON
+            }
+          } else if (rawRef.includes('/')) {
+            paths = [rawRef];
+          }
+          const challengeLabels = k.reason
+            ? String(k.reason)
+                .split(',')
+                .map((s) => s.trim())
+            : [];
+          const selfieImages: { label: string; url: string }[] = [];
+          for (let i = 0; i < paths.length; i++) {
+            const p = paths[i];
+            if (!p.includes('/')) continue;
             const signed = await admin.storage
               .from('coople_storage')
-              .createSignedUrl(refPath, 3600);
-            videoUrl = signed.data?.signedUrl ?? null;
+              .createSignedUrl(p, 3600);
+            if (signed.data?.signedUrl) {
+              selfieImages.push({
+                label: challengeLabels[i] ?? (i === 0 ? 'straight' : `step ${i}`),
+                url: signed.data.signedUrl,
+              });
+            }
           }
+          const videoUrl = selfieImages[0]?.url ?? null;
           return {
             id: String(k.id),
             userId: String(k.user_id),
@@ -865,14 +896,15 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
             age,
             flag:
               k.vendor === 'in_app_selfie'
-                ? 'Live selfie'
+                ? 'Live selfie (4 photos)'
                 : 'Manual review',
             flagTone: 'pink' as const,
             photoScores: [95, 92, 90],
-            idCheck: 'Selfie image',
+            idCheck: 'Selfie images',
             genderOnId: String(prof?.gender ?? '—'),
             ageFromId: String(age),
             videoUrl,
+            selfieImages,
             challenges: k.reason ? String(k.reason) : null,
             status: 'pending' as const,
           };
@@ -884,6 +916,46 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
         (v) => !liveIds.has(v.id) && v.status === 'pending'
       );
       store.verifications = [...liveItems, ...seededFallback];
+    }
+
+    if (usersRes.data && usersRes.data.length > 0) {
+      const liveUsers = usersRes.data.map((p) => {
+        const dobStr = p.dob ? String(p.dob) : null;
+        let age = 24;
+        if (dobStr) {
+          const dob = new Date(dobStr);
+          age = new Date().getFullYear() - dob.getFullYear();
+        }
+        const isPaused =
+          p.banned_until != null && new Date(String(p.banned_until)) > new Date();
+        const firstName = String(p.first_name ?? 'User');
+        return {
+          id: String(p.id),
+          initial: firstName.slice(0, 1).toUpperCase(),
+          name: firstName,
+          gender: String(p.gender ?? '—'),
+          age,
+          verified: p.verified_at != null ? ('Yes' as const) : ('Pending' as const),
+          meetups: 0,
+          noShows: 0,
+          strikes: 0,
+          status: isPaused ? ('Paused' as const) : ('Active' as const),
+          joined: 'Live',
+          hostScore:
+            p.host_score != null ? Number(p.host_score).toFixed(1) : '—',
+          reportsCount: 0,
+          history: [
+            p.verified_at != null
+              ? 'Selfie verified'
+              : 'Selfie verification pending',
+          ],
+        };
+      });
+      const liveUserIds = new Set(liveUsers.map((u) => u.id));
+      store.users = [
+        ...liveUsers,
+        ...store.users.filter((u) => !liveUserIds.has(u.id)),
+      ];
     }
   } catch {
     // Keep existing store snapshot if Supabase is unreachable

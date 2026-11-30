@@ -189,7 +189,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Neh***, 25'), findsOneWidget);
     expect(find.text('Invite to meetup'), findsWidgets);
-    expect(find.text('Open spot'), findsOneWidget);
+    expect(find.text('Check-in / View Spot'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('map_mode_meetups')));
     await tester.pumpAndSettle();

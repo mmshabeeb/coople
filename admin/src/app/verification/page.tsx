@@ -70,7 +70,62 @@ export default function VerificationPage() {
                 </span>
               </div>
 
-              {item.videoUrl ? (
+              {item.selfieImages && item.selfieImages.length > 0 ? (
+                <div style={{ marginBottom: 14 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(2, 1fr)',
+                      gap: 8,
+                    }}
+                  >
+                    {item.selfieImages.map((img, idx) => (
+                      <div key={idx} style={{ position: 'relative' }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.url}
+                          alt={`${item.name} ${img.label}`}
+                          style={{
+                            width: '100%',
+                            height: 120,
+                            objectFit: 'cover',
+                            borderRadius: 10,
+                            background: '#12081b',
+                          }}
+                        />
+                        <span
+                          style={{
+                            position: 'absolute',
+                            left: 6,
+                            bottom: 6,
+                            padding: '2px 6px',
+                            borderRadius: 6,
+                            fontSize: 10.5,
+                            fontWeight: 600,
+                            background: 'rgba(18, 8, 27, 0.85)',
+                            color: '#fff',
+                            textTransform: 'capitalize',
+                          }}
+                        >
+                          {img.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {item.challenges && (
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: 'var(--muted)',
+                        marginTop: 6,
+                      }}
+                    >
+                      Auto-deleted after 30 days · Validated:{' '}
+                      <strong>{item.challenges}</strong>
+                    </div>
+                  )}
+                </div>
+              ) : item.videoUrl ? (
                 <div style={{ marginBottom: 14 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

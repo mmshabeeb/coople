@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:coople/core/routing/app_router.dart';
 import 'package:coople/features/auth/data/auth_repository.dart';
 import 'package:coople/features/meetup/data/meetup_repository.dart';
+import 'package:coople/features/trust/data/trust_repository.dart';
 import 'package:coople/main.dart';
 
 class _SignedInAuth implements AuthRepository {
@@ -51,6 +52,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(_SignedInAuth()),
           meetupRepositoryProvider.overrideWithValue(repo),
+          trustRepositoryProvider.overrideWithValue(
+            PreviewTrustRepository(verified: true),
+          ),
         ],
         child: const CoopleApp(),
       ),
@@ -91,6 +95,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(_SignedInAuth()),
           meetupRepositoryProvider.overrideWithValue(repo),
+          trustRepositoryProvider.overrideWithValue(
+            PreviewTrustRepository(verified: true),
+          ),
         ],
         child: const CoopleApp(),
       ),
@@ -135,6 +142,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(_SignedInAuth()),
           meetupRepositoryProvider.overrideWithValue(repo),
+          trustRepositoryProvider.overrideWithValue(
+            PreviewTrustRepository(verified: true),
+          ),
         ],
         child: const CoopleApp(),
       ),

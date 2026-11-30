@@ -57,6 +57,7 @@ export interface VerificationItem {
   genderOnId: string;
   ageFromId: string;
   videoUrl?: string | null;
+  selfieImages?: { label: string; url: string }[];
   challenges?: string | null;
   status: 'pending' | 'approved' | 'retry' | 'rejected';
 }

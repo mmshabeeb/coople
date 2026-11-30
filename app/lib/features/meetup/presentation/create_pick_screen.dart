@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/utils/verify_gate.dart';
 import '../../../core/widgets/coople_widgets.dart';
 
-class CreatePickScreen extends StatelessWidget {
+class CreatePickScreen extends ConsumerWidget {
   const CreatePickScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return PopScope(
       canPop: false,
@@ -58,7 +60,14 @@ class CreatePickScreen extends StatelessWidget {
               const SizedBox(height: 16),
               InkWell(
                 key: const Key('pick_one_on_one'),
-                onTap: () => context.push('/create/one'),
+                onTap: () async {
+                  final allowed = await requireSelfieVerification(
+                    context,
+                    ref,
+                    action: 'host a meetup',
+                  );
+                  if (allowed && context.mounted) context.push('/create/one');
+                },
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   width: double.infinity,
@@ -142,7 +151,14 @@ class CreatePickScreen extends StatelessWidget {
               const SizedBox(height: 14),
               InkWell(
                 key: const Key('pick_group'),
-                onTap: () => context.push('/create/group'),
+                onTap: () async {
+                  final allowed = await requireSelfieVerification(
+                    context,
+                    ref,
+                    action: 'host a meetup',
+                  );
+                  if (allowed && context.mounted) context.push('/create/group');
+                },
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   width: double.infinity,

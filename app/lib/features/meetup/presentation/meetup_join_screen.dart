@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/utils/verify_gate.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
 import '../../trust/data/trust_repository.dart';
@@ -75,6 +76,14 @@ class _MeetupJoinScreenState extends ConsumerState<MeetupJoinScreen> {
   }
 
   Future<void> _requestSeat() async {
+    // Gate: must be selfie-verified first.
+    final allowed = await requireSelfieVerification(
+      context,
+      ref,
+      action: 'join a meetup',
+    );
+    if (!allowed) return;
+
     setState(() {
       _busy = true;
       _error = null;

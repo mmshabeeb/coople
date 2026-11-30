@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/utils/verify_gate.dart';
 import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
@@ -729,6 +730,12 @@ class _OneCreateScreenState extends ConsumerState<OneCreateScreen> {
                     label: 'Publish ${vibe.name} 1+1',
                     loading: _submitting,
                     onPressed: () async {
+                      final allowed = await requireSelfieVerification(
+                        context,
+                        ref,
+                        action: 'host a meetup',
+                      );
+                      if (!allowed) return;
                       setState(() {
                         _submitting = true;
                         _error = null;

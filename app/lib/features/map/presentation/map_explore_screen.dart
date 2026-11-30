@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/constants/map_style.dart';
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
 import '../../../core/widgets/coople_bottom_nav.dart';
@@ -16,21 +16,12 @@ import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
 import '../../meetup/data/meetup_repository.dart';
 import '../../post/data/post_repository.dart';
+import '../data/discovery_repository.dart';
 import '../domain/map_models.dart';
 import 'discovery_controller.dart';
+import 'spot_marker_helper.dart';
 
 enum _MapMode { spots, openMeetups }
-
-const _cleanLightMapStyle = '''
-[
-  {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.medical","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.government","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.school","stylers":[{"visibility":"off"}]},
-  {"featureType":"transit","stylers":[{"visibility":"off"}]},
-  {"featureType":"road","elementType":"labels.icon","stylers":[{"visibility":"off"}]}
-]
-''';
 
 class MapExploreScreen extends ConsumerStatefulWidget {
   const MapExploreScreen({super.key});
@@ -42,6 +33,38 @@ class MapExploreScreen extends ConsumerStatefulWidget {
 class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
   _MapMode _mode = _MapMode.spots;
   GoogleMapController? _mapController;
+  List<MapVenue>? _viewportVenues;
+  LatLngBounds? _lastBounds;
+
+  Future<void> _loadViewportBounds(LatLngBounds bounds) async {
+    _lastBounds = bounds;
+    final filters = ref.read(discoveryFilterProvider);
+    final venues = await ref.read(discoveryRepositoryProvider).loadVenuesInBounds(
+          swLat: bounds.southwest.latitude,
+          swLng: bounds.southwest.longitude,
+          neLat: bounds.northeast.latitude,
+          neLng: bounds.northeast.longitude,
+          filters: filters,
+          onlyOpenMeetups: _mode == _MapMode.openMeetups,
+        );
+    if (!mounted) return;
+    setState(() {
+      _viewportVenues = _mode == _MapMode.openMeetups
+          ? venues.where((v) => v.openMeetups > 0).toList()
+          : venues;
+    });
+  }
+
+  void _refreshCurrentBounds() {
+    final bounds = _lastBounds;
+    if (bounds != null) {
+      _loadViewportBounds(bounds);
+    } else if (_mapController != null) {
+      _mapController!.getVisibleRegion().then((b) {
+        if (mounted) _loadViewportBounds(b);
+      });
+    }
+  }
 
   void _recenterCalicut() {
     _mapController?.animateCamera(
@@ -92,8 +115,9 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
                 )
                 .toList();
 
-            final activeVenues =
+            final fallbackVenues =
                 _mode == _MapMode.spots ? registeredSpots : openVenues;
+            final activeVenues = _viewportVenues ?? fallbackVenues;
 
             final shownMeetups = filters.selectedVenueId == null
                 ? snapshot.meetups
@@ -118,6 +142,7 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
                           vibes: snapshot.vibes,
                           mode: _mode,
                           onMapCreated: (c) => _mapController = c,
+                          onViewportChanged: _loadViewportBounds,
                           onSelectVenue: filterCtrl.selectVenue,
                         )
                       : _FallbackCalicutMap(
@@ -175,6 +200,7 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
                                         onTap: () {
                                           setState(() => _mode = _MapMode.spots);
                                           filterCtrl.selectVenue(null);
+                                          _refreshCurrentBounds();
                                         },
                                         borderRadius: BorderRadius.circular(9),
                                         child: Container(
@@ -210,6 +236,7 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
                                             () => _mode = _MapMode.openMeetups,
                                           );
                                           filterCtrl.selectVenue(null);
+                                          _refreshCurrentBounds();
                                         },
                                         borderRadius: BorderRadius.circular(9),
                                         child: Container(
@@ -558,43 +585,92 @@ class _SpotProfilesSheetState extends ConsumerState<_SpotProfilesSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 12, 4),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(18, 10, 12, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.venue.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.venue.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: CoopleColors.surface,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: CoopleColors.border,
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.venue.type.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: CoopleColors.peach,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${widget.venue.area} · ${widget.venue.openMeetups} active check-ins',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: CoopleColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${widget.venue.area} · Connected profiles',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: CoopleColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close,
+                          size: 18, color: CoopleColors.muted),
+                      onPressed: widget.onClose,
+                    ),
+                  ],
                 ),
-                InkWell(
-                  onTap: () => context.push('/map/spot/${widget.venue.id}'),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Text(
-                      'Open spot',
-                      style: TextStyle(fontSize: 13, color: CoopleColors.peach),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 40,
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        context.push('/map/spot/${widget.venue.id}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: CoopleColors.pink,
+                      foregroundColor: CoopleColors.bg,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Check-in / View Spot',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close,
-                      size: 18, color: CoopleColors.muted),
-                  onPressed: widget.onClose,
                 ),
               ],
             ),
@@ -854,6 +930,7 @@ class _GoogleVenueMap extends StatefulWidget {
     required this.vibes,
     required this.mode,
     required this.onMapCreated,
+    required this.onViewportChanged,
     required this.onSelectVenue,
   });
 
@@ -861,6 +938,7 @@ class _GoogleVenueMap extends StatefulWidget {
   final List<Vibe> vibes;
   final _MapMode mode;
   final ValueChanged<GoogleMapController> onMapCreated;
+  final ValueChanged<LatLngBounds> onViewportChanged;
   final ValueChanged<int?> onSelectVenue;
 
   @override
@@ -868,69 +946,56 @@ class _GoogleVenueMap extends StatefulWidget {
 }
 
 class _GoogleVenueMapState extends State<_GoogleVenueMap> {
-  final Map<String, BitmapDescriptor> _iconsByType = {};
+  final SpotMarkerHelper _markerHelper = SpotMarkerHelper();
+  GoogleMapController? _controller;
+  Timer? _debounceTimer;
+  bool _iconsPreloaded = false;
 
   @override
   void initState() {
     super.initState();
-    _buildCategoryIcons();
+    // Pre-cache default DPR; refined on didChangeDependencies if needed.
+    _preloadIcons(2.0);
   }
 
-  Future<void> _buildCategoryIcons() async {
-    const types = [
-      'cafe',
-      'park',
-      'beach',
-      'turf',
-      'restaurant',
-      'start_point',
-      'partner_venue',
-    ];
-    for (final t in types) {
-      final bytes = await _renderSpotPinBytes(t);
-      _iconsByType[t] = BitmapDescriptor.bytes(bytes);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_iconsPreloaded) {
+      _iconsPreloaded = true;
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+      _preloadIcons(dpr);
     }
+  }
+
+  Future<void> _preloadIcons(double dpr) async {
+    await _markerHelper.preload(devicePixelRatio: dpr);
     if (mounted) setState(() {});
   }
 
-  Future<Uint8List> _renderSpotPinBytes(String type) async {
-    const size = 96.0;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
 
-    final emoji = switch (type) {
-      'cafe' => '☕',
-      'restaurant' => '🍜',
-      'park' => '🌳',
-      'beach' => '🏖️',
-      'turf' => '⚽',
-      'start_point' => '🚗',
-      'partner_venue' => '🎉',
-      _ => '📍',
-    };
-
-    final painter = TextPainter(textDirection: ui.TextDirection.ltr)
-      ..text = TextSpan(
-        text: emoji,
-        style: const TextStyle(fontSize: 64),
-      )
-      ..layout();
-    painter.paint(
-      canvas,
-      Offset((size - painter.width) / 2, (size - painter.height) / 2),
-    );
-
-    final img = await recorder.endRecording().toImage(size.toInt(), size.toInt());
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    return byteData!.buffer.asUint8List();
+  void _onCameraIdle() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
+      final ctrl = _controller;
+      if (ctrl == null || !mounted) return;
+      final bounds = await ctrl.getVisibleRegion();
+      if (!mounted) return;
+      widget.onViewportChanged(bounds);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final markers = widget.venues.map((v) {
-      final icon = _iconsByType[v.type] ?? BitmapDescriptor.defaultMarker;
+      final icon = _markerHelper.iconFor(v.type);
       final snippet = widget.mode == _MapMode.spots
-          ? '${v.area} · Tap to see profiles'
+          ? '${v.area} · ${v.openMeetups} active'
           : '${v.openMeetups} open meetups';
       return Marker(
         markerId: MarkerId('venue_${v.id}'),
@@ -949,14 +1014,20 @@ class _GoogleVenueMapState extends State<_GoogleVenueMap> {
         target: LatLng(11.2588, 75.7804),
         zoom: 13.5,
       ),
-      style: _cleanLightMapStyle,
+      style: coopleMinimalMapStyle,
       markers: markers,
       mapToolbarEnabled: false,
       zoomControlsEnabled: false,
       compassEnabled: true,
       myLocationEnabled: false,
       myLocationButtonEnabled: false,
-      onMapCreated: widget.onMapCreated,
+      onMapCreated: (controller) async {
+        _controller = controller;
+        widget.onMapCreated(controller);
+        final bounds = await controller.getVisibleRegion();
+        if (mounted) widget.onViewportChanged(bounds);
+      },
+      onCameraIdle: _onCameraIdle,
       onTap: (_) => widget.onSelectVenue(null),
     );
   }

@@ -7,6 +7,14 @@ import '../domain/map_models.dart';
 
 abstract class DiscoveryRepository {
   Future<DiscoverySnapshot> loadExplore(DiscoveryFilterState filters);
+  Future<List<MapVenue>> loadVenuesInBounds({
+    required double swLat,
+    required double swLng,
+    required double neLat,
+    required double neLng,
+    DiscoveryFilterState? filters,
+    bool onlyOpenMeetups = false,
+  });
   Future<SpotDetailData> loadSpotDetail(int venueId);
   Future<List<SpotProfileItem>> loadSpotProfiles(int venueId);
   Future<List<SpotSummary>> loadMySpots();
@@ -79,6 +87,36 @@ class RepoDiscoveryRepository implements DiscoveryRepository {
       venues: results[1] as List<MapVenue>,
       meetups: results[2] as List<FeedMeetup>,
       allVenues: results[3] as List<MapVenue>,
+    );
+  }
+
+  @override
+  Future<List<MapVenue>> loadVenuesInBounds({
+    required double swLat,
+    required double swLng,
+    required double neLat,
+    required double neLng,
+    DiscoveryFilterState? filters,
+    bool onlyOpenMeetups = false,
+  }) async {
+    final f = filters;
+    final window = f?.computeDateWindow(DateTime.now());
+    final formatTags = f?.formats.map((fmt) => fmt.dbValue).toList();
+    return _repo.mapVenues(
+      swLng,
+      swLat,
+      neLng,
+      neLat,
+      vibeId: onlyOpenMeetups ? f?.vibeId : null,
+      onlyMySpots: onlyOpenMeetups ? (f?.onlyMySpots ?? false) : false,
+      seatsForMe: onlyOpenMeetups ? (f?.seatsForMe ?? false) : false,
+      dateFrom: onlyOpenMeetups ? window?.from : null,
+      dateTo: onlyOpenMeetups ? window?.to : null,
+      timeOfDay: onlyOpenMeetups ? f?.timeOfDay?.dbValue : null,
+      formats: onlyOpenMeetups ? formatTags : null,
+      partnerOnly: onlyOpenMeetups ? (f?.partnerOnly ?? false) : false,
+      minHostScore: onlyOpenMeetups ? f?.minHostScore : null,
+      zeroNoShows: onlyOpenMeetups ? (f?.zeroNoShows ?? false) : false,
     );
   }
 
@@ -275,6 +313,28 @@ class PreviewDiscoveryRepository implements DiscoveryRepository {
       meetups: filtered,
       allVenues: venues,
     );
+  }
+
+  @override
+  Future<List<MapVenue>> loadVenuesInBounds({
+    required double swLat,
+    required double swLng,
+    required double neLat,
+    required double neLng,
+    DiscoveryFilterState? filters,
+    bool onlyOpenMeetups = false,
+  }) async {
+    final snap = await loadExplore(filters ?? const DiscoveryFilterState());
+    final source = onlyOpenMeetups ? snap.venues : snap.allVenues;
+    return source
+        .where(
+          (v) =>
+              v.lat >= swLat &&
+              v.lat <= neLat &&
+              v.lng >= swLng &&
+              v.lng <= neLng,
+        )
+        .toList();
   }
 
   @override
