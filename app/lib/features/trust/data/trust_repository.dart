@@ -86,7 +86,7 @@ class RepoTrustRepository implements TrustRepository {
       throw const FormatException('Please sign in first.');
     }
     final path = '$uid/$position.jpg';
-    await _repo.db.storage.from('photos').uploadBinary(
+    await _repo.db.storage.from('coople_storage').uploadBinary(
           path,
           bytes,
           fileOptions: const FileOptions(
@@ -130,14 +130,21 @@ class RepoTrustRepository implements TrustRepository {
 
   @override
   Future<String> submitSelfie(Uint8List bytes) async {
+    return submitSelfieImages(imageBytes: bytes, challenges: const []);
+  }
+
+  Future<String> submitSelfieImages({
+    required Uint8List imageBytes,
+    List<String> challenges = const [],
+  }) async {
     final uid = _repo.uid;
     if (uid == null) {
       throw const FormatException('Please sign in first.');
     }
     final path = '$uid/selfie.jpg';
-    await _repo.db.storage.from('photos').uploadBinary(
+    await _repo.db.storage.from('coople_storage').uploadBinary(
           path,
-          bytes,
+          imageBytes,
           fileOptions: const FileOptions(
             upsert: true,
             contentType: 'image/jpeg',
@@ -145,6 +152,8 @@ class RepoTrustRepository implements TrustRepository {
         );
     final res = await _repo.db.rpc('submit_selfie_verification', params: {
       'p_storage_path': path,
+      'p_video_path': path,
+      'p_challenges': challenges,
     });
     return (res as String?) ?? 'pending';
   }
@@ -155,37 +164,10 @@ class RepoTrustRepository implements TrustRepository {
     Uint8List? thumbnailBytes,
     required List<String> challenges,
   }) async {
-    final uid = _repo.uid;
-    if (uid == null) {
-      throw const FormatException('Please sign in first.');
-    }
-    String? thumbPath;
-    if (thumbnailBytes != null) {
-      thumbPath = '$uid/selfie.jpg';
-      await _repo.db.storage.from('photos').uploadBinary(
-            thumbPath,
-            thumbnailBytes,
-            fileOptions: const FileOptions(
-              upsert: true,
-              contentType: 'image/jpeg',
-            ),
-          );
-    }
-    final videoPath = '$uid/selfie_verification.mp4';
-    await _repo.db.storage.from('photos').uploadBinary(
-          videoPath,
-          videoBytes,
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'video/mp4',
-          ),
-        );
-    final res = await _repo.db.rpc('submit_selfie_verification', params: {
-      'p_storage_path': thumbPath,
-      'p_video_path': videoPath,
-      'p_challenges': challenges,
-    });
-    return (res as String?) ?? 'pending';
+    return submitSelfieImages(
+      imageBytes: thumbnailBytes ?? videoBytes,
+      challenges: challenges,
+    );
   }
 
   @override

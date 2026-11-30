@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/widgets/coople_bottom_nav.dart';
 import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
@@ -57,8 +58,19 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
     final snapshotAsync = ref.watch(discoverySnapshotProvider);
     final theme = Theme.of(context);
 
-    return Scaffold(
-      body: SafeArea(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (filters.selectedVenueId != null) {
+          filterCtrl.selectVenue(null);
+          return;
+        }
+        context.go('/home');
+      },
+      child: Scaffold(
+        bottomNavigationBar: const CoopleBottomNav(activeIndex: 1),
+        body: SafeArea(
         bottom: false,
         child: snapshotAsync.when(
           loading: () => const Center(
@@ -427,6 +439,7 @@ class _MapExploreScreenState extends ConsumerState<MapExploreScreen> {
           },
         ),
       ),
+    ),
     );
   }
 }
@@ -885,46 +898,21 @@ class _GoogleVenueMapState extends State<_GoogleVenueMap> {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
-    final bgColor = switch (type) {
-      'cafe' || 'restaurant' => const Color(0xFFFFB58F),
-      'park' => const Color(0xFF6CD69D),
-      'beach' => const Color(0xFF70C4FF),
-      'turf' => const Color(0xFFB79CFF),
-      'start_point' => const Color(0xFFFFD166),
-      _ => const Color(0xFFF0508A),
-    };
-
-    // White outer halo + colored circle
-    canvas.drawCircle(
-      const Offset(size / 2, size / 2),
-      40,
-      Paint()..color = const Color(0xFFFFFFFF),
-    );
-    canvas.drawCircle(
-      const Offset(size / 2, size / 2),
-      34,
-      Paint()..color = bgColor,
-    );
-
-    final iconData = switch (type) {
-      'cafe' => Icons.local_cafe_rounded,
-      'restaurant' => Icons.restaurant_rounded,
-      'park' => Icons.park_rounded,
-      'beach' => Icons.beach_access_rounded,
-      'turf' => Icons.sports_soccer_rounded,
-      'start_point' => Icons.directions_car_rounded,
-      _ => Icons.place_rounded,
+    final emoji = switch (type) {
+      'cafe' => '☕',
+      'restaurant' => '🍜',
+      'park' => '🌳',
+      'beach' => '🏖️',
+      'turf' => '⚽',
+      'start_point' => '🚗',
+      'partner_venue' => '🎉',
+      _ => '📍',
     };
 
     final painter = TextPainter(textDirection: ui.TextDirection.ltr)
       ..text = TextSpan(
-        text: String.fromCharCode(iconData.codePoint),
-        style: TextStyle(
-          fontSize: 38,
-          fontFamily: iconData.fontFamily,
-          package: iconData.fontPackage,
-          color: const Color(0xFF1A1224),
-        ),
+        text: emoji,
+        style: const TextStyle(fontSize: 64),
       )
       ..layout();
     painter.paint(

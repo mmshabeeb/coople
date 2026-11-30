@@ -854,7 +854,7 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
           const refPath = k.vendor_ref ? String(k.vendor_ref) : null;
           if (refPath && refPath.includes('/')) {
             const signed = await admin.storage
-              .from('photos')
+              .from('coople_storage')
               .createSignedUrl(refPath, 3600);
             videoUrl = signed.data?.signedUrl ?? null;
           }
@@ -865,11 +865,11 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
             age,
             flag:
               k.vendor === 'in_app_selfie'
-                ? 'Live selfie video'
+                ? 'Live selfie'
                 : 'Manual review',
             flagTone: 'pink' as const,
             photoScores: [95, 92, 90],
-            idCheck: 'Selfie video',
+            idCheck: 'Selfie image',
             genderOnId: String(prof?.gender ?? '—'),
             ageFromId: String(age),
             videoUrl,

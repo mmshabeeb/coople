@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,15 +12,42 @@ import '../../../data/models.dart';
 import '../domain/home_models.dart';
 import 'home_controller.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  DateTime? _lastBackAt;
+
+  @override
+  Widget build(BuildContext context) {
     final selectedVibeId = ref.watch(selectedHomeVibeProvider);
     final dashboardAsync = ref.watch(homeDashboardProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final now = DateTime.now();
+        if (_lastBackAt == null ||
+            now.difference(_lastBackAt!) > const Duration(seconds: 2)) {
+          _lastBackAt = now;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('Press back again to exit'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          return;
+        }
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
       body: SafeArea(
         bottom: false,
         child: dashboardAsync.when(
@@ -50,6 +78,7 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: const CoopleBottomNav(activeIndex: 0),
+    ),
     );
   }
 }

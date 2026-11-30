@@ -10,7 +10,13 @@ class CreatePickScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        context.canPop() ? context.pop() : context.go('/home');
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -235,6 +241,7 @@ class CreatePickScreen extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

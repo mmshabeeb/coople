@@ -169,13 +169,8 @@ class _SelfieVerificationScreenState
       if (ctrl.value.isStreamingImages) {
         await ctrl.stopImageStream();
       }
-      final thumbFile = await ctrl.takePicture();
-      final thumbBytes = await thumbFile.readAsBytes();
-
-      await ctrl.startVideoRecording();
-      await Future<void>.delayed(const Duration(milliseconds: 2500));
-      final videoFile = await ctrl.stopVideoRecording();
-      final videoBytes = await videoFile.readAsBytes();
+      final selfieFile = await ctrl.takePicture();
+      final selfieBytes = await selfieFile.readAsBytes();
 
       if (!mounted) return;
       setState(() {
@@ -184,8 +179,8 @@ class _SelfieVerificationScreenState
       });
 
       await ref.read(trustRepositoryProvider).submitSelfieVideo(
-            videoBytes: videoBytes,
-            thumbnailBytes: thumbBytes,
+            videoBytes: selfieBytes,
+            thumbnailBytes: selfieBytes,
             challenges: _challenges.map((c) => c.name).toList(),
           );
       if (!mounted) return;
@@ -244,7 +239,7 @@ class _SelfieVerificationScreenState
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Your selfie video has been saved and submitted. Our team will verify and approve it shortly—your profile will then show as Selfie Verified.',
+                    'Your selfie has been captured and submitted. Our team will verify and approve it shortly—your profile will then show as Selfie Verified.',
                     style: TextStyle(
                       fontSize: 14,
                       color: CoopleColors.subtext,
@@ -432,7 +427,7 @@ class _SelfieVerificationScreenState
                                       ),
                                       const SizedBox(width: 10),
                                       const Text(
-                                        'Saving & submitting selfie video…',
+                                        'Saving & submitting selfie…',
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -440,13 +435,13 @@ class _SelfieVerificationScreenState
                                       ),
                                     ] else if (_recordingVideo) ...[
                                       const Icon(
-                                        Icons.videocam_rounded,
+                                        Icons.camera_alt_rounded,
                                         color: CoopleColors.green,
                                         size: 20,
                                       ),
                                       const SizedBox(width: 8),
                                       const Text(
-                                        'All 3 matched! Recording short video…',
+                                        'All 3 matched! Capturing selfie…',
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,

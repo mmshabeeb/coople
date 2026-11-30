@@ -61,7 +61,12 @@ class _MyMeetupsScreenState extends ConsumerState<MyMeetupsScreen> {
     final theme = Theme.of(context);
     final filtered = _items.where((m) => m.tab == _activeTab).toList();
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/home');
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -180,6 +185,7 @@ class _MyMeetupsScreenState extends ConsumerState<MyMeetupsScreen> {
         ),
       ),
       bottomNavigationBar: const CoopleBottomNav(activeIndex: 3),
+    ),
     );
   }
 }

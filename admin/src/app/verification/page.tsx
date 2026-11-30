@@ -72,13 +72,14 @@ export default function VerificationPage() {
 
               {item.videoUrl ? (
                 <div style={{ marginBottom: 14 }}>
-                  <video
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={item.videoUrl}
-                    controls
-                    playsInline
+                    alt={`Selfie for ${item.name}`}
                     style={{
                       width: '100%',
-                      maxHeight: 210,
+                      maxHeight: 220,
+                      objectFit: 'cover',
                       borderRadius: 12,
                       background: '#12081b',
                     }}

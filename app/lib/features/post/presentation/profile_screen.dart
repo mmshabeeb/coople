@@ -476,7 +476,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _ProfileViewMode.afterMatch => 'What a mutual match sees.',
     };
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/home');
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -1229,6 +1234,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       ),
       bottomNavigationBar: const CoopleBottomNav(activeIndex: 4),
+    ),
     );
   }
 }

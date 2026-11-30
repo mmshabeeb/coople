@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/coople_theme.dart';
 import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
+import '../../../services/location_service.dart';
 import '../domain/onboarding_models.dart';
 import 'onboarding_controller.dart';
 
@@ -33,15 +35,67 @@ class _OnbBasicsScreenState extends ConsumerState<OnbBasicsScreen> {
     'Mananchira, Calicut',
     'West Hill, Calicut',
     'Kallai, Calicut',
+    'Eranhipalam, Calicut',
+    'Thondayad, Calicut',
   ];
 
+  static const _areaCoords = <String, ({double lat, double lng})>{
+    'Nadakkavu, Calicut': (lat: 11.2705, lng: 75.7755),
+    'Beach Road, Calicut': (lat: 11.2601, lng: 75.7712),
+    'Mavoor Road, Calicut': (lat: 11.2620, lng: 75.7950),
+    'Mananchira, Calicut': (lat: 11.2513, lng: 75.7806),
+    'West Hill, Calicut': (lat: 11.2870, lng: 75.7680),
+    'Kallai, Calicut': (lat: 11.2390, lng: 75.7890),
+    'Eranhipalam, Calicut': (lat: 11.2742, lng: 75.7885),
+    'Thondayad, Calicut': (lat: 11.2484, lng: 75.8336),
+  };
+
   late final TextEditingController _nameController;
+  bool _detectingGps = false;
 
   @override
   void initState() {
     super.initState();
     final initialName = ref.read(onboardingControllerProvider).firstName;
     _nameController = TextEditingController(text: initialName);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _detectGpsArea());
+  }
+
+  Future<void> _detectGpsArea() async {
+    if (_detectingGps || !mounted) return;
+    setState(() => _detectingGps = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+      final pos = await LocationService.current();
+      String bestArea = _calicutAreas.first;
+      var bestDist = double.infinity;
+      for (final entry in _areaCoords.entries) {
+        final d = Geolocator.distanceBetween(
+          pos.lat,
+          pos.lng,
+          entry.value.lat,
+          entry.value.lng,
+        );
+        if (d < bestDist) {
+          bestDist = d;
+          bestArea = entry.key;
+        }
+      }
+      if (mounted) {
+        ref.read(onboardingControllerProvider.notifier).setHomeArea(bestArea);
+      }
+    } catch (_) {
+      // Fallback silently to default Calicut area if GPS unavailable
+    } finally {
+      if (mounted) setState(() => _detectingGps = false);
+    }
   }
 
   @override
@@ -266,9 +320,25 @@ class _OnbBasicsScreenState extends ConsumerState<OnbBasicsScreen> {
                       style: TextStyle(fontSize: 11, color: CoopleColors.muted),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Home area',
-                      style: TextStyle(fontSize: 12, color: CoopleColors.muted),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Home area',
+                          style:
+                              TextStyle(fontSize: 12, color: CoopleColors.muted),
+                        ),
+                        InkWell(
+                          onTap: _detectingGps ? null : _detectGpsArea,
+                          child: Text(
+                            _detectingGps ? 'Detecting GPS…' : 'Use GPS',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: CoopleColors.peach,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     InkWell(
