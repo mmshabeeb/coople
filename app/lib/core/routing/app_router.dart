@@ -25,6 +25,7 @@ import '../../features/post/presentation/chat_screen.dart';
 import '../../features/post/presentation/my_meetups_screen.dart';
 import '../../features/post/presentation/profile_screen.dart';
 import '../../features/safety/presentation/safety_screen.dart';
+import '../../features/trust/presentation/selfie_verification_screen.dart';
 import '../../features/venue/presentation/grp_results_screen.dart';
 import '../../features/venue/presentation/grp_timer_screen.dart';
 import '../../features/venue/presentation/one_day_of_screen.dart';
@@ -82,6 +83,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/verify',
         builder: (_, _) => const VerifyPendingScreen(),
+      ),
+      GoRoute(
+        path: '/verify/selfie',
+        builder: (_, _) => const SelfieVerificationScreen(),
       ),
       GoRoute(
         path: '/home',

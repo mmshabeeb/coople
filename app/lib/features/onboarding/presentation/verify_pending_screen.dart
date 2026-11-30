@@ -264,7 +264,12 @@ class _VerifyPendingScreenState extends ConsumerState<VerifyPendingScreen> {
                           Expanded(
                             child: ElevatedButton.icon(
                               key: const Key('verify_take_selfie_btn'),
-                              onPressed: _busy ? null : () => _takeSelfie(),
+                              onPressed: _busy
+                                  ? null
+                                  : () async {
+                                      await context.push('/verify/selfie');
+                                      if (mounted) await _load();
+                                    },
                               icon: const Icon(Icons.camera_alt_outlined, size: 18),
                               label: const Text('Take live selfie'),
                               style: ElevatedButton.styleFrom(

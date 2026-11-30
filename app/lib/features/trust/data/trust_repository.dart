@@ -48,6 +48,11 @@ abstract class TrustRepository {
   Future<bool> isVerified();
   Future<String?> latestKycStatus();
   Future<String> submitSelfie(Uint8List bytes);
+  Future<String> submitSelfieVideo({
+    required Uint8List videoBytes,
+    Uint8List? thumbnailBytes,
+    required List<String> challenges,
+  });
   Future<String> startKycSession({String? vendorRef});
   Future<DepositOrder> createDepositOrder(String seatId);
 }
@@ -145,6 +150,45 @@ class RepoTrustRepository implements TrustRepository {
   }
 
   @override
+  Future<String> submitSelfieVideo({
+    required Uint8List videoBytes,
+    Uint8List? thumbnailBytes,
+    required List<String> challenges,
+  }) async {
+    final uid = _repo.uid;
+    if (uid == null) {
+      throw const FormatException('Please sign in first.');
+    }
+    String? thumbPath;
+    if (thumbnailBytes != null) {
+      thumbPath = '$uid/selfie.jpg';
+      await _repo.db.storage.from('photos').uploadBinary(
+            thumbPath,
+            thumbnailBytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+    }
+    final videoPath = '$uid/selfie_verification.mp4';
+    await _repo.db.storage.from('photos').uploadBinary(
+          videoPath,
+          videoBytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'video/mp4',
+          ),
+        );
+    final res = await _repo.db.rpc('submit_selfie_verification', params: {
+      'p_storage_path': thumbPath,
+      'p_video_path': videoPath,
+      'p_challenges': challenges,
+    });
+    return (res as String?) ?? 'pending';
+  }
+
+  @override
   Future<String> startKycSession({String? vendorRef}) async {
     final res = await _repo.db.functions.invoke(
       'kyc-verify',
@@ -210,6 +254,18 @@ class PreviewTrustRepository implements TrustRepository {
   @override
   Future<String> submitSelfie(Uint8List bytes) async {
     await uploadPhoto(bytes: bytes, position: 1);
+    return 'pending';
+  }
+
+  @override
+  Future<String> submitSelfieVideo({
+    required Uint8List videoBytes,
+    Uint8List? thumbnailBytes,
+    required List<String> challenges,
+  }) async {
+    if (thumbnailBytes != null) {
+      await uploadPhoto(bytes: thumbnailBytes, position: 1);
+    }
     return 'pending';
   }
 

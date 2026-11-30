@@ -760,11 +760,17 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
   if (!admin) return store;
 
   try {
-    const [vibesRes, interestsRes, venuesRes, spotsRes] = await Promise.all([
+    const [vibesRes, interestsRes, venuesRes, spotsRes, kycRes] = await Promise.all([
       admin.from('vibes').select('*').order('id'),
       admin.from('interests').select('*').order('id'),
       admin.from('venues').select('id,name,type,area,partner,active').order('id'),
       admin.from('venue_spots').select('id,venue_id,name').order('id'),
+      admin
+        .from('kyc_verifications')
+        .select('id,user_id,vendor,vendor_ref,reason,status,created_at')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(20),
     ]);
 
     if (vibesRes.data && vibesRes.data.length > 0) {
@@ -821,6 +827,63 @@ export async function getLiveStore(): Promise<AdminSnapshot> {
           active: Boolean(ve.active ?? true),
         };
       });
+    }
+    if (kycRes.data && kycRes.data.length > 0) {
+      const userIds = Array.from(
+        new Set(kycRes.data.map((k) => String(k.user_id)))
+      );
+      const { data: profs } = await admin
+        .from('profiles')
+        .select('id,first_name,gender,dob')
+        .in('id', userIds);
+      const profById = new Map(
+        (profs ?? []).map((p) => [String(p.id), p])
+      );
+
+      const liveItems = await Promise.all(
+        kycRes.data.map(async (k) => {
+          const prof = profById.get(String(k.user_id));
+          const dobStr = prof?.dob ? String(prof.dob) : null;
+          let age = 24;
+          if (dobStr) {
+            const dob = new Date(dobStr);
+            const now = new Date();
+            age = now.getFullYear() - dob.getFullYear();
+          }
+          let videoUrl: string | null = null;
+          const refPath = k.vendor_ref ? String(k.vendor_ref) : null;
+          if (refPath && refPath.includes('/')) {
+            const signed = await admin.storage
+              .from('photos')
+              .createSignedUrl(refPath, 3600);
+            videoUrl = signed.data?.signedUrl ?? null;
+          }
+          return {
+            id: String(k.id),
+            userId: String(k.user_id),
+            name: String(prof?.first_name ?? 'User'),
+            age,
+            flag:
+              k.vendor === 'in_app_selfie'
+                ? 'Live selfie video'
+                : 'Manual review',
+            flagTone: 'pink' as const,
+            photoScores: [95, 92, 90],
+            idCheck: 'Selfie video',
+            genderOnId: String(prof?.gender ?? '—'),
+            ageFromId: String(age),
+            videoUrl,
+            challenges: k.reason ? String(k.reason) : null,
+            status: 'pending' as const,
+          };
+        })
+      );
+
+      const liveIds = new Set(liveItems.map((x) => x.id));
+      const seededFallback = store.verifications.filter(
+        (v) => !liveIds.has(v.id) && v.status === 'pending'
+      );
+      store.verifications = [...liveItems, ...seededFallback];
     }
   } catch {
     // Keep existing store snapshot if Supabase is unreachable
@@ -899,11 +962,18 @@ export async function handleVerificationAction(
         p_provider_ref: `manual-${Date.now()}`,
         p_confidence: 1.0,
       });
+      await admin
+        .from('kyc_verifications')
+        .update({ status: 'verified', verified_at: new Date().toISOString() })
+        .eq('id', item.id);
     } else {
       await admin
         .from('kyc_verifications')
-        .update({ status: action === 'ask_new_selfie' ? 'retry' : 'rejected' })
-        .eq('user_id', item.userId);
+        .update({
+          status: 'rejected',
+          reason: action === 'ask_new_selfie' ? 'Ask new selfie' : 'Rejected',
+        })
+        .eq('id', item.id);
     }
   }
 

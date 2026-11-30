@@ -833,8 +833,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                               ),
                                               onPressed: _selfieBusy
                                                   ? null
-                                                  : () =>
-                                                      _captureAndSubmitSelfie(),
+                                                  : () async {
+                                                      await context
+                                                          .push('/verify/selfie');
+                                                      if (mounted) await _load();
+                                                    },
                                               icon: const Icon(
                                                 Icons.camera_alt_outlined,
                                                 size: 16,

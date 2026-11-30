@@ -56,6 +56,8 @@ export interface VerificationItem {
   idCheck: string;
   genderOnId: string;
   ageFromId: string;
+  videoUrl?: string | null;
+  challenges?: string | null;
   status: 'pending' | 'approved' | 'retry' | 'rejected';
 }
 

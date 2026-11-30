@@ -70,61 +70,88 @@ export default function VerificationPage() {
                 </span>
               </div>
 
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 8,
-                  marginBottom: 14,
-                }}
-              >
-                <div
-                  style={{
-                    height: 82,
-                    borderRadius: 10,
-                    background: '#1c092c',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: 6,
-                  }}
-                >
-                  Live
-                  <br />
-                  selfie
-                </div>
-                {item.photoScores.map((score, i) => {
-                  const low = score < 60;
-                  return (
+              {item.videoUrl ? (
+                <div style={{ marginBottom: 14 }}>
+                  <video
+                    src={item.videoUrl}
+                    controls
+                    playsInline
+                    style={{
+                      width: '100%',
+                      maxHeight: 210,
+                      borderRadius: 12,
+                      background: '#12081b',
+                    }}
+                  />
+                  {item.challenges && (
                     <div
-                      key={i}
                       style={{
-                        height: 82,
-                        borderRadius: 10,
-                        background: '#ede7f3',
-                        border: low
-                          ? '1.5px solid var(--danger-border)'
-                          : '1px solid transparent',
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        justifyContent: 'center',
-                        paddingBottom: 6,
+                        fontSize: 11.5,
+                        color: 'var(--muted)',
+                        marginTop: 6,
                       }}
                     >
-                      <span
-                        className={`chip ${low ? 'chip-pink' : 'chip-green'}`}
-                        style={{ padding: '2px 7px', fontSize: 11 }}
-                      >
-                        {score}%
-                      </span>
+                      Head moves validated: <strong>{item.challenges}</strong>
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(4, 1fr)',
+                    gap: 8,
+                    marginBottom: 14,
+                  }}
+                >
+                  <div
+                    style={{
+                      height: 82,
+                      borderRadius: 10,
+                      background: '#1c092c',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      textAlign: 'center',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      padding: 6,
+                    }}
+                  >
+                    Live
+                    <br />
+                    selfie
+                  </div>
+                  {item.photoScores.map((score, i) => {
+                    const low = score < 60;
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          height: 82,
+                          borderRadius: 10,
+                          background: '#ede7f3',
+                          border: low
+                            ? '1.5px solid var(--danger-border)'
+                            : '1px solid transparent',
+                          display: 'flex',
+                          alignItems: 'flex-end',
+                          justifyContent: 'center',
+                          paddingBottom: 6,
+                        }}
+                      >
+                        <span
+                          className={`chip ${low ? 'chip-pink' : 'chip-green'}`}
+                          style={{ padding: '2px 7px', fontSize: 11 }}
+                        >
+                          {score}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div
                 style={{
