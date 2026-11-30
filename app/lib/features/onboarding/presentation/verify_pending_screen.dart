@@ -22,6 +22,7 @@ class _VerifyPendingScreenState extends ConsumerState<VerifyPendingScreen> {
   final _picker = ImagePicker();
   List<UserPhotoItem> _photos = const [];
   bool _verified = false;
+  String? _kycStatus;
   bool _busy = false;
   String? _statusNote;
   String? _error;
@@ -38,15 +39,45 @@ class _VerifyPendingScreenState extends ConsumerState<VerifyPendingScreen> {
       final results = await Future.wait([
         repo.myPhotos(),
         repo.isVerified(),
+        repo.latestKycStatus(),
       ]);
       if (!mounted) return;
       setState(() {
         _photos = results[0] as List<UserPhotoItem>;
         _verified = results[1] as bool;
+        _kycStatus = results[2] as String?;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = formatAppError(e));
+    }
+  }
+
+  Future<void> _takeSelfie({ImageSource source = ImageSource.camera}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: 1080,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final status = await ref.read(trustRepositoryProvider).submitSelfie(bytes);
+      await _load();
+      setState(() {
+        _statusNote = status == 'verified'
+            ? 'Selfie verified!'
+            : 'Selfie submitted for review. You can keep using Coople while we verify.';
+      });
+    } catch (e) {
+      setState(() => _error = formatAppError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -213,7 +244,9 @@ class _VerifyPendingScreenState extends ConsumerState<VerifyPendingScreen> {
                       title: 'Live selfie & ID check',
                       subtitle: _verified
                           ? 'Verified (age 18+ & gender locked)'
-                          : 'Turn your head slowly. Confirms 18+ and gender.',
+                          : _kycStatus == 'pending'
+                              ? 'Selfie submitted · Under review'
+                              : 'Take a quick front-camera selfie to verify.',
                       iconPath: _verified
                           ? CoopleSvgPaths.check
                           : CoopleSvgPaths.lock,
@@ -224,6 +257,44 @@ class _VerifyPendingScreenState extends ConsumerState<VerifyPendingScreen> {
                           _verified ? CoopleColors.green : CoopleColors.peach,
                       highlight: !_verified,
                     ),
+                    if (!_verified) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              key: const Key('verify_take_selfie_btn'),
+                              onPressed: _busy ? null : () => _takeSelfie(),
+                              icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                              label: const Text('Take live selfie'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: CoopleColors.pink,
+                                foregroundColor: CoopleColors.bg,
+                                minimumSize: const Size.fromHeight(46),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _takeSelfie(source: ImageSource.gallery),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: CoopleColors.text,
+                              side: const BorderSide(color: CoopleColors.border),
+                              minimumSize: const Size(0, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text('Gallery'),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(14),

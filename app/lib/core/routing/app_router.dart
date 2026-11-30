@@ -119,7 +119,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/create/one',
-        builder: (_, _) => const OneCreateScreen(),
+        builder: (_, state) {
+          final vid = int.tryParse(state.uri.queryParameters['venueId'] ?? '');
+          return OneCreateScreen(initialVenueId: vid);
+        },
       ),
       GoRoute(
         path: '/create/group',

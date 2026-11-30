@@ -111,6 +111,12 @@ final spotDetailProvider = FutureProvider.family<SpotDetailData, int>(
       ref.watch(discoveryRepositoryProvider).loadSpotDetail(venueId),
 );
 
+final spotProfilesProvider =
+    FutureProvider.autoDispose.family<List<SpotProfileItem>, int>(
+  (ref, venueId) =>
+      ref.watch(discoveryRepositoryProvider).loadSpotProfiles(venueId),
+);
+
 final mySpotsAlertsProvider = FutureProvider<List<SpotSummary>>(
   (ref) => ref.watch(discoveryRepositoryProvider).loadMySpots(),
 );

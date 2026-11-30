@@ -185,6 +185,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('map_pin_3')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('map_pin_3')));
+    await tester.pumpAndSettle();
+    expect(find.text('Neh***, 25'), findsOneWidget);
+    expect(find.text('Invite to meetup'), findsWidgets);
+    expect(find.text('Open spot'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('map_mode_meetups')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('map_seats_for_me_chip')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('map_pin_3')));

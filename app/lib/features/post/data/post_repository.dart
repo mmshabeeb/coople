@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../data/models.dart';
 import '../../../data/repo.dart';
 
 class ChatHeader {
@@ -197,6 +198,12 @@ abstract class PostRepository {
     String? smokes,
     String? homeArea,
   });
+  Future<List<Vibe>> loadAvailableVibes();
+  Future<List<Interest>> loadAvailableInterests();
+  Future<List<({int id, String text})>> loadAvailablePrompts();
+  Future<void> updateMyVibes(Set<int> vibeIds);
+  Future<void> updateMyInterests(Set<int> interestIds);
+  Future<void> saveMyPrompt(int promptId, String answer);
 }
 
 class RepoPostRepository implements PostRepository {
@@ -369,6 +376,64 @@ class RepoPostRepository implements PostRepository {
         'p_smokes': smokes,
         'p_home_area': homeArea,
       });
+
+  @override
+  Future<List<Vibe>> loadAvailableVibes() => _repo.vibes();
+
+  @override
+  Future<List<Interest>> loadAvailableInterests() => _repo.interests();
+
+  @override
+  Future<List<({int id, String text})>> loadAvailablePrompts() async {
+    final rows = await _repo.db
+        .from('prompts')
+        .select('id, text')
+        .eq('active', true)
+        .order('id') as List;
+    return rows
+        .map((e) => (
+              id: e['id'] as int,
+              text: e['text'] as String,
+            ))
+        .toList();
+  }
+
+  @override
+  Future<void> updateMyVibes(Set<int> vibeIds) async {
+    final uid = currentUserId;
+    if (uid.isEmpty) return;
+    await _repo.db.from('user_vibes').delete().eq('user_id', uid);
+    if (vibeIds.isNotEmpty) {
+      await _repo.db.from('user_vibes').insert([
+        for (final id in vibeIds) {'user_id': uid, 'vibe_id': id},
+      ]);
+    }
+  }
+
+  @override
+  Future<void> updateMyInterests(Set<int> interestIds) async {
+    final uid = currentUserId;
+    if (uid.isEmpty) return;
+    await _repo.db.from('user_interests').delete().eq('user_id', uid);
+    if (interestIds.isNotEmpty) {
+      await _repo.db.from('user_interests').insert([
+        for (final id in interestIds) {'user_id': uid, 'interest_id': id},
+      ]);
+    }
+  }
+
+  @override
+  Future<void> saveMyPrompt(int promptId, String answer) async {
+    final uid = currentUserId;
+    if (uid.isEmpty) return;
+    final trimmed = answer.trim();
+    if (trimmed.isEmpty) return;
+    await _repo.db.from('profile_prompts').upsert({
+      'user_id': uid,
+      'prompt_id': promptId,
+      'answer': trimmed,
+    });
+  }
 }
 
 class PreviewPostRepository implements PostRepository {
@@ -523,6 +588,28 @@ class PreviewPostRepository implements PostRepository {
     ];
   }
 
+  List<String> _vibes = [
+    'Coffee meetup',
+    'Morning walk',
+    'Sunday brunch',
+    'Board games',
+    'Beach sunset',
+  ];
+  List<String> _interests = [
+    'Malabar biryani',
+    'Photography',
+    'Malayalam cinema',
+    'Wayanad',
+  ];
+  List<ProfilePromptEntry> _prompts = [
+    const ProfilePromptEntry(
+      promptId: 1,
+      question: 'My perfect Sunday in Calicut…',
+      answer:
+          'Sunrise at the beach, biryani by noon, a long nap, then sulaimani with friends.',
+    ),
+  ];
+
   @override
   Future<FullProfileData> loadMyFullProfile() async => FullProfileData(
         firstName: 'Neha',
@@ -538,27 +625,9 @@ class PreviewPostRepository implements PostRepository {
         diet: _diet,
         drinks: _drinks,
         smokes: _smokes,
-        vibes: const [
-          'Coffee meetup',
-          'Morning walk',
-          'Sunday brunch',
-          'Board games',
-          'Beach sunset',
-        ],
-        interests: const [
-          'Malabar biryani',
-          'Photography',
-          'Malayalam cinema',
-          'Wayanad',
-        ],
-        prompts: const [
-          ProfilePromptEntry(
-            promptId: 1,
-            question: 'My perfect Sunday in Calicut…',
-            answer:
-                'Sunrise at the beach, biryani by noon, a long nap, then sulaimani with friends.',
-          ),
-        ],
+        vibes: _vibes,
+        interests: _interests,
+        prompts: _prompts,
         spots: const ['Calicut Beach', 'Cafes on Beach Road'],
         photoCount: 2,
       );
@@ -578,6 +647,53 @@ class PreviewPostRepository implements PostRepository {
     _drinks = drinks ?? _drinks;
     _smokes = smokes ?? _smokes;
     _homeArea = homeArea ?? _homeArea;
+  }
+
+  @override
+  Future<List<Vibe>> loadAvailableVibes() async => [
+        Vibe(1, 'Coffee meetup', 1, 3),
+        Vibe(2, 'Morning walk', 1, 5),
+        Vibe(3, 'Football', 3, 5),
+        Vibe(4, 'Sunday brunch', 1, 4),
+        Vibe(5, 'Board games', 2, 4),
+        Vibe(6, 'Beach sunset', 1, 5),
+      ];
+
+  @override
+  Future<List<Interest>> loadAvailableInterests() async => [
+        Interest(1, 'food', 'Malabar biryani'),
+        Interest(2, 'hobbies', 'Photography'),
+        Interest(3, 'movies', 'Malayalam cinema'),
+        Interest(4, 'travel', 'Wayanad'),
+      ];
+
+  @override
+  Future<List<({int id, String text})>> loadAvailablePrompts() async => const [
+        (id: 1, text: 'My perfect Sunday in Calicut…'),
+        (id: 2, text: "I'll pick the cafe if you…"),
+      ];
+
+  @override
+  Future<void> updateMyVibes(Set<int> vibeIds) async {
+    final all = await loadAvailableVibes();
+    _vibes = all.where((v) => vibeIds.contains(v.id)).map((v) => v.name).toList();
+  }
+
+  @override
+  Future<void> updateMyInterests(Set<int> interestIds) async {
+    final all = await loadAvailableInterests();
+    _interests =
+        all.where((i) => interestIds.contains(i.id)).map((i) => i.name).toList();
+  }
+
+  @override
+  Future<void> saveMyPrompt(int promptId, String answer) async {
+    final all = await loadAvailablePrompts();
+    final q = all.firstWhere((p) => p.id == promptId, orElse: () => all.first);
+    _prompts = [
+      ..._prompts.where((p) => p.promptId != promptId),
+      ProfilePromptEntry(promptId: promptId, question: q.text, answer: answer),
+    ];
   }
 }
 

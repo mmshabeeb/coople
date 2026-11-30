@@ -104,7 +104,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3 + 3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('grp_pick_vibe_btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Morning walk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('picker_vibe_confirm_btn')));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byKey(const Key('grp_size_inc')));

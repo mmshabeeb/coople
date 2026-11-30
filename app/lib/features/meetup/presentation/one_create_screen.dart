@@ -5,12 +5,16 @@ import 'package:intl/intl.dart';
 
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../../data/models.dart';
 import '../data/meetup_repository.dart';
+import 'create_pickers.dart';
 
 class OneCreateScreen extends ConsumerStatefulWidget {
-  const OneCreateScreen({super.key});
+  const OneCreateScreen({super.key, this.initialVenueId});
+
+  final int? initialVenueId;
 
   @override
   ConsumerState<OneCreateScreen> createState() => _OneCreateScreenState();
@@ -20,6 +24,12 @@ class _OneCreateScreenState extends ConsumerState<OneCreateScreen> {
   int? _vibeId;
   int? _interestId;
   int? _venueId;
+
+  @override
+  void initState() {
+    super.initState();
+    _venueId = widget.initialVenueId;
+  }
   int? _spotId;
   int _dayOffset = 1;
   DateTime? _customDate;
@@ -177,66 +187,88 @@ class _OneCreateScreenState extends ConsumerState<OneCreateScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<int>(
-                          key: const Key('one_vibe_dropdown'),
-                          initialValue: vibe.id,
-                          isExpanded: true,
-                          dropdownColor: CoopleColors.surface,
-                          decoration: const InputDecoration(
-                            labelText: 'Vibe',
-                          ),
-                          items: [
-                            for (final v in oneVibes)
-                              DropdownMenuItem<int>(
-                                value: v.id,
-                                child: Text(v.name),
+                        InkWell(
+                          key: const Key('one_pick_vibe_btn'),
+                          onTap: () async {
+                            final picked = await Navigator.of(context)
+                                .push<VibeInterestSelection>(
+                              MaterialPageRoute(
+                                builder: (_) => VibeInterestPickerPage(
+                                  vibes: oneVibes,
+                                  interests: catalog.interests,
+                                  initialVibeId: vibe.id,
+                                  initialInterestId: selectedInterest?.id,
+                                ),
                               ),
-                          ],
-                          onChanged: (val) {
-                            if (val == null) return;
-                            setState(() {
-                              _vibeId = val;
-                              _venueId = null;
-                              _spotId = null;
-                              _slotIdx = 0;
-                              _customTime = null;
-                              _error = null;
-                            });
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _vibeId = picked.vibeId;
+                                _interestId = picked.interestId;
+                                _venueId = null;
+                                _spotId = null;
+                                _slotIdx = 0;
+                                _customTime = null;
+                                _error = null;
+                              });
+                            }
                           },
-                        ),
-                        if (catalog.interests.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          DropdownButtonFormField<int?>(
-                            key: const Key('one_interest_dropdown'),
-                            initialValue: selectedInterest?.id,
-                            isExpanded: true,
-                            dropdownColor: CoopleColors.surface,
-                            decoration: const InputDecoration(
-                              labelText: 'Interest (optional)',
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: CoopleColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: CoopleColors.border),
                             ),
-                            items: [
-                              const DropdownMenuItem<int?>(
-                                value: null,
-                                child: Text('Any interest'),
-                              ),
-                              for (final item in catalog.interests)
-                                DropdownMenuItem<int?>(
-                                  value: item.id,
-                                  child: Text(
-                                    '${item.name} · ${item.category}',
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: CoopleSvgPaths.vibeColor(vibe.icon),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: CoopleIcon(
+                                    svgPath: CoopleSvgPaths.vibePath(vibe.icon),
+                                    size: 20,
+                                    color: CoopleColors.bg,
                                   ),
                                 ),
-                            ],
-                            onChanged: (val) =>
-                                setState(() => _interestId = val),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Vibes, interests, and spots are curated by Coople.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: CoopleColors.muted,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        vibe.name,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        selectedInterest != null
+                                            ? 'Interest: ${selectedInterest.name}'
+                                            : 'Tap to pick vibe & interest',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: CoopleColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: CoopleColors.muted,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -250,61 +282,87 @@ class _OneCreateScreenState extends ConsumerState<OneCreateScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<int>(
-                          key: const Key('one_spot_dropdown'),
-                          initialValue: venue.id,
-                          isExpanded: true,
-                          dropdownColor: CoopleColors.surface,
-                          decoration: const InputDecoration(
-                            labelText: 'Select spot by location',
-                          ),
-                          items: [
-                            for (final ve in matchingVenues)
-                              DropdownMenuItem<int>(
-                                value: ve.id,
-                                child: Text(
-                                  '${ve.name} · ${ve.area}',
-                                  overflow: TextOverflow.ellipsis,
+                        InkWell(
+                          key: const Key('one_pick_spot_btn'),
+                          onTap: () async {
+                            final picked = await Navigator.of(context)
+                                .push<SpotLocationSelection>(
+                              MaterialPageRoute(
+                                builder: (_) => SpotLocationPickerPage(
+                                  venues: matchingVenues,
+                                  spotsByVenue: catalog.spotsByVenue,
+                                  initialVenueId: venue.id,
+                                  initialSpotId: spot?.id,
                                 ),
                               ),
-                          ],
-                          onChanged: (val) {
-                            if (val == null) return;
-                            setState(() {
-                              _venueId = val;
-                              _spotId = null;
-                            });
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _venueId = picked.venueId;
+                                _spotId = picked.spotId;
+                              });
+                            }
                           },
-                        ),
-                        if (spots.length == 1) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            'Meeting spot: ${spots.first.name}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: CoopleColors.muted,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: CoopleColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: CoopleColors.border),
                             ),
-                          ),
-                        ] else if (spots.length > 1) ...[
-                          const SizedBox(height: 10),
-                          DropdownButtonFormField<int>(
-                            key: const Key('one_meeting_spot_dropdown'),
-                            initialValue: spot?.id ?? spots.first.id,
-                            isExpanded: true,
-                            dropdownColor: CoopleColors.surface,
-                            decoration: const InputDecoration(
-                              labelText: 'Meeting point',
-                            ),
-                            items: [
-                              for (final sp in spots)
-                                DropdownMenuItem<int>(
-                                  value: sp.id,
-                                  child: Text(sp.name),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: CoopleColors.selectedBg,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.place_outlined,
+                                    size: 20,
+                                    color: CoopleColors.peach,
+                                  ),
                                 ),
-                            ],
-                            onChanged: (val) => setState(() => _spotId = val),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        venue.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${venue.area}${spot != null ? ' · ${spot.name}' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: CoopleColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: CoopleColors.muted,
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                         const SizedBox(height: 16),
                         const Text(
                           'DAY & TIME',

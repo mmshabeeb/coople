@@ -149,11 +149,43 @@ class DiscoverySnapshot {
     required this.vibes,
     required this.venues,
     required this.meetups,
+    this.allVenues = const [],
   });
 
   final List<Vibe> vibes;
   final List<MapVenue> venues;
   final List<FeedMeetup> meetups;
+  final List<MapVenue> allVenues;
+}
+
+class SpotProfileItem {
+  const SpotProfileItem({
+    required this.userId,
+    required this.name,
+    required this.age,
+    required this.verified,
+    this.hostScore,
+    this.homeArea,
+    this.sharedVibes = const [],
+  });
+
+  final String userId;
+  final String name;
+  final int age;
+  final bool verified;
+  final double? hostScore;
+  final String? homeArea;
+  final List<String> sharedVibes;
+
+  factory SpotProfileItem.fromMap(Map<String, dynamic> m) => SpotProfileItem(
+        userId: m['user_id'] as String,
+        name: m['name'] as String? ?? 'User',
+        age: m['age'] as int? ?? 24,
+        verified: m['verified'] as bool? ?? false,
+        hostScore: (m['host_score'] as num?)?.toDouble(),
+        homeArea: m['home_area'] as String?,
+        sharedVibes: ((m['shared_vibes'] as List?) ?? []).cast<String>(),
+      );
 }
 
 class SpotDetailData {

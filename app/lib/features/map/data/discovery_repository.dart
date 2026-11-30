@@ -8,6 +8,7 @@ import '../domain/map_models.dart';
 abstract class DiscoveryRepository {
   Future<DiscoverySnapshot> loadExplore(DiscoveryFilterState filters);
   Future<SpotDetailData> loadSpotDetail(int venueId);
+  Future<List<SpotProfileItem>> loadSpotProfiles(int venueId);
   Future<List<SpotSummary>> loadMySpots();
   Future<void> setSpotFollow(int venueId, bool follow, {bool notify = true});
   Future<void> setSpotAlertPrefs({
@@ -64,13 +65,32 @@ class RepoDiscoveryRepository implements DiscoveryRepository {
         minAge: filters.age22To30 ? 22 : null,
         maxAge: filters.age22To30 ? 30 : null,
       ),
+      _repo.mapVenues(
+        pos.lng - 0.25,
+        pos.lat - 0.25,
+        pos.lng + 0.25,
+        pos.lat + 0.25,
+        seatsForMe: false,
+      ),
     ]);
 
     return DiscoverySnapshot(
       vibes: results[0] as List<Vibe>,
       venues: results[1] as List<MapVenue>,
       meetups: results[2] as List<FeedMeetup>,
+      allVenues: results[3] as List<MapVenue>,
     );
+  }
+
+  @override
+  Future<List<SpotProfileItem>> loadSpotProfiles(int venueId) async {
+    final rows = await _repo.db.rpc('spot_profiles', params: {
+      'p_venue_id': venueId,
+      'p_limit': 20,
+    }) as List;
+    return rows
+        .map((e) => SpotProfileItem.fromMap(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -253,8 +273,31 @@ class PreviewDiscoveryRepository implements DiscoveryRepository {
       vibes: _seedVibes,
       venues: venues,
       meetups: filtered,
+      allVenues: venues,
     );
   }
+
+  @override
+  Future<List<SpotProfileItem>> loadSpotProfiles(int venueId) async => const [
+        SpotProfileItem(
+          userId: 'spot-u1',
+          name: 'Neh***',
+          age: 25,
+          verified: true,
+          hostScore: 4.9,
+          homeArea: 'Beach Road',
+          sharedVibes: ['Coffee meetup', 'Beach sunset'],
+        ),
+        SpotProfileItem(
+          userId: 'spot-u2',
+          name: 'Arj***',
+          age: 27,
+          verified: true,
+          hostScore: 4.7,
+          homeArea: 'Mananchira',
+          sharedVibes: ['Morning walk', 'Photo walk'],
+        ),
+      ];
 
   @override
   Future<SpotDetailData> loadSpotDetail(int venueId) async {

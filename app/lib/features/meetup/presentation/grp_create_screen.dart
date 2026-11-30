@@ -7,8 +7,11 @@ import 'package:intl/intl.dart';
 
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
+import '../../../core/widgets/coople_icons.dart';
 import '../../../core/widgets/coople_widgets.dart';
+import '../../../data/models.dart';
 import '../data/meetup_repository.dart';
+import 'create_pickers.dart';
 
 class GrpCreateScreen extends ConsumerStatefulWidget {
   const GrpCreateScreen({super.key});
@@ -19,7 +22,9 @@ class GrpCreateScreen extends ConsumerStatefulWidget {
 
 class _GrpCreateScreenState extends ConsumerState<GrpCreateScreen> {
   int? _vibeId;
+  int? _interestId;
   int? _venueId;
+  int? _spotId;
   int _size = 3;
   bool _approveEach = true;
   bool _submitting = false;
@@ -66,7 +71,18 @@ class _GrpCreateScreenState extends ConsumerState<GrpCreateScreen> {
                   : catalog.venues.first,
             );
             final spots = catalog.spotsByVenue[venue.id] ?? const [];
-            final spot = spots.isEmpty ? null : spots.first;
+            final spot = spots.isEmpty
+                ? null
+                : spots.firstWhere(
+                    (s) => s.id == _spotId,
+                    orElse: () => spots.first,
+                  );
+            Interest? selectedInterest;
+            if (_interestId != null) {
+              for (final item in catalog.interests) {
+                if (item.id == _interestId) selectedInterest = item;
+              }
+            }
 
             final isMan = catalog.myGender == 'man';
             final menOpen = isMan ? size - 1 : size;
@@ -124,7 +140,7 @@ class _GrpCreateScreenState extends ConsumerState<GrpCreateScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'VIBE',
+                          'VIBE & INTEREST',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -133,22 +149,169 @@ class _GrpCreateScreenState extends ConsumerState<GrpCreateScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final v in grpVibes)
-                              CoopleSelectChip(
-                                label: v.name,
-                                pill: true,
-                                selected: v.id == vibe.id,
-                                onTap: () => setState(() {
-                                  _vibeId = v.id;
-                                  _venueId = null;
-                                  _error = null;
-                                }),
+                        InkWell(
+                          key: const Key('grp_pick_vibe_btn'),
+                          onTap: () async {
+                            final picked = await Navigator.of(context)
+                                .push<VibeInterestSelection>(
+                              MaterialPageRoute(
+                                builder: (_) => VibeInterestPickerPage(
+                                  vibes: grpVibes,
+                                  interests: catalog.interests,
+                                  initialVibeId: vibe.id,
+                                  initialInterestId: selectedInterest?.id,
+                                ),
                               ),
-                          ],
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _vibeId = picked.vibeId;
+                                _interestId = picked.interestId;
+                                _venueId = null;
+                                _spotId = null;
+                                _error = null;
+                              });
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: CoopleColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: CoopleColors.border),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: CoopleSvgPaths.vibeColor(vibe.icon),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: CoopleIcon(
+                                    svgPath: CoopleSvgPaths.vibePath(vibe.icon),
+                                    size: 20,
+                                    color: CoopleColors.bg,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        vibe.name,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        selectedInterest != null
+                                            ? 'Interest: ${selectedInterest.name}'
+                                            : 'Tap to pick vibe & interest',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: CoopleColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: CoopleColors.muted,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          key: const Key('grp_pick_spot_btn'),
+                          onTap: () async {
+                            final picked = await Navigator.of(context)
+                                .push<SpotLocationSelection>(
+                              MaterialPageRoute(
+                                builder: (_) => SpotLocationPickerPage(
+                                  venues: matchingVenues,
+                                  spotsByVenue: catalog.spotsByVenue,
+                                  initialVenueId: venue.id,
+                                  initialSpotId: spot?.id,
+                                ),
+                              ),
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _venueId = picked.venueId;
+                                _spotId = picked.spotId;
+                              });
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: CoopleColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: CoopleColors.border),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: CoopleColors.selectedBg,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.place_outlined,
+                                    size: 20,
+                                    color: CoopleColors.peach,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        venue.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${venue.area}${spot != null ? ' · ${spot.name}' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: CoopleColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: CoopleColors.muted,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Container(

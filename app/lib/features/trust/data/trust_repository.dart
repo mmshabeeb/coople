@@ -46,6 +46,8 @@ abstract class TrustRepository {
     required String storagePath,
   });
   Future<bool> isVerified();
+  Future<String?> latestKycStatus();
+  Future<String> submitSelfie(Uint8List bytes);
   Future<String> startKycSession({String? vendorRef});
   Future<DepositOrder> createDepositOrder(String seatId);
 }
@@ -116,6 +118,33 @@ class RepoTrustRepository implements TrustRepository {
   }
 
   @override
+  Future<String?> latestKycStatus() async {
+    final res = await _repo.db.rpc('my_latest_kyc_status');
+    return res as String?;
+  }
+
+  @override
+  Future<String> submitSelfie(Uint8List bytes) async {
+    final uid = _repo.uid;
+    if (uid == null) {
+      throw const FormatException('Please sign in first.');
+    }
+    final path = '$uid/selfie.jpg';
+    await _repo.db.storage.from('photos').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+    final res = await _repo.db.rpc('submit_selfie_verification', params: {
+      'p_storage_path': path,
+    });
+    return (res as String?) ?? 'pending';
+  }
+
+  @override
   Future<String> startKycSession({String? vendorRef}) async {
     final res = await _repo.db.functions.invoke(
       'kyc-verify',
@@ -174,6 +203,15 @@ class PreviewTrustRepository implements TrustRepository {
 
   @override
   Future<bool> isVerified() async => _verified;
+
+  @override
+  Future<String?> latestKycStatus() async => _verified ? 'verified' : null;
+
+  @override
+  Future<String> submitSelfie(Uint8List bytes) async {
+    await uploadPhoto(bytes: bytes, position: 1);
+    return 'pending';
+  }
 
   @override
   Future<String> startKycSession({String? vendorRef}) async {

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/supabase/error_formatter.dart';
 import '../../../core/theme/coople_theme.dart';
 import '../../../core/widgets/coople_bottom_nav.dart';
 import '../../../core/widgets/coople_widgets.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../trust/data/trust_repository.dart';
 import '../data/post_repository.dart';
 
 enum _ProfileViewMode { edit, beforeMeeting, afterMatch }
@@ -19,8 +21,11 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  final _picker = ImagePicker();
   _ProfileViewMode _mode = _ProfileViewMode.edit;
   FullProfileData? _data;
+  String? _kycStatus;
+  bool _selfieBusy = false;
   bool _loading = true;
   bool _needsOnboarding = false;
   String? _error;
@@ -39,9 +44,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
     try {
       final d = await ref.read(postRepositoryProvider).loadMyFullProfile();
+      String? kyc;
+      try {
+        kyc = await ref.read(trustRepositoryProvider).latestKycStatus();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _data = d;
+        _kycStatus = kyc;
         _loading = false;
       });
     } catch (e) {
@@ -56,12 +66,54 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  Future<void> _captureAndSubmitSelfie({
+    ImageSource source = ImageSource.camera,
+  }) async {
+    setState(() {
+      _selfieBusy = true;
+      _error = null;
+    });
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: 1080,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final status = await ref.read(trustRepositoryProvider).submitSelfie(bytes);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'verified'
+                ? 'Selfie verified!'
+                : 'Selfie submitted for verification.',
+          ),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(formatAppError(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _selfieBusy = false);
+    }
+  }
+
   Future<void> _editDetailsSheet(FullProfileData d) async {
+    final areaCtrl = TextEditingController(text: d.homeArea ?? '');
     final jobCtrl = TextEditingController(text: d.jobTitle ?? '');
+    final heightCtrl =
+        TextEditingController(text: d.heightCm != null ? '${d.heightCm}' : '');
     final dietCtrl = TextEditingController(text: d.diet ?? '');
     final drinksCtrl = TextEditingController(text: d.drinks ?? '');
     final smokesCtrl = TextEditingController(text: d.smokes ?? '');
     var saving = false;
+    String? sheetError;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -84,13 +136,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Edit optional details',
+                  'Edit profile details',
                   style: Theme.of(ctx).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: jobCtrl,
-                  decoration: const InputDecoration(labelText: 'Work / role'),
+                  controller: areaCtrl,
+                  decoration: const InputDecoration(labelText: 'Home area'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: jobCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'Work / role'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: heightCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration:
+                            const InputDecoration(labelText: 'Height (cm)'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -115,32 +189,272 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ],
                 ),
+                if (sheetError != null) ...[
+                  const SizedBox(height: 10),
+                  CoopleErrorBanner(message: sheetError!),
+                ],
                 const SizedBox(height: 16),
                 CooplePrimaryButton(
                   label: 'Save details',
                   loading: saving,
                   onPressed: () async {
+                    setModalState(() {
+                      saving = true;
+                      sheetError = null;
+                    });
+                    try {
+                      final parsedHeight = int.tryParse(heightCtrl.text.trim());
+                      await ref.read(postRepositoryProvider).updateProfileDetails(
+                            homeArea: areaCtrl.text.trim().isEmpty
+                                ? null
+                                : areaCtrl.text.trim(),
+                            jobTitle: jobCtrl.text.trim().isEmpty
+                                ? null
+                                : jobCtrl.text.trim(),
+                            heightCm: parsedHeight,
+                            diet: dietCtrl.text.trim().isEmpty
+                                ? null
+                                : dietCtrl.text.trim(),
+                            drinks: drinksCtrl.text.trim().isEmpty
+                                ? null
+                                : drinksCtrl.text.trim(),
+                            smokes: smokesCtrl.text.trim().isEmpty
+                                ? null
+                                : smokesCtrl.text.trim(),
+                          );
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                      await _load();
+                    } catch (e) {
+                      setModalState(() {
+                        saving = false;
+                        sheetError = formatAppError(e);
+                      });
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editVibesSheet(FullProfileData d) async {
+    final repo = ref.read(postRepositoryProvider);
+    final allVibes = await repo.loadAvailableVibes();
+    if (!mounted) return;
+    final selected = allVibes
+        .where((v) => d.vibes.contains(v.name))
+        .map((v) => v.id)
+        .toSet();
+    var saving = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CoopleColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit vibes', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final v in allVibes)
+                    CoopleSelectChip(
+                      label: v.name,
+                      pill: true,
+                      selected: selected.contains(v.id),
+                      onTap: () => setModalState(() {
+                        if (selected.contains(v.id)) {
+                          selected.remove(v.id);
+                        } else {
+                          selected.add(v.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              CooplePrimaryButton(
+                label: 'Save vibes',
+                loading: saving,
+                onPressed: selected.isEmpty
+                    ? null
+                    : () async {
+                        setModalState(() => saving = true);
+                        await repo.updateMyVibes(selected);
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        await _load();
+                      },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editInterestsSheet(FullProfileData d) async {
+    final repo = ref.read(postRepositoryProvider);
+    final allInterests = await repo.loadAvailableInterests();
+    if (!mounted) return;
+    final selected = allInterests
+        .where((i) => d.interests.contains(i.name))
+        .map((i) => i.id)
+        .toSet();
+    var saving = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CoopleColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SizedBox(
+          height: 440,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit interests',
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final item in allInterests)
+                          CoopleSelectChip(
+                            label: item.name,
+                            pill: true,
+                            selected: selected.contains(item.id),
+                            onTap: () => setModalState(() {
+                              if (selected.contains(item.id)) {
+                                selected.remove(item.id);
+                              } else {
+                                selected.add(item.id);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CooplePrimaryButton(
+                  label: 'Save interests',
+                  loading: saving,
+                  onPressed: () async {
                     setModalState(() => saving = true);
-                    await ref.read(postRepositoryProvider).updateProfileDetails(
-                          jobTitle: jobCtrl.text.trim().isEmpty
-                              ? null
-                              : jobCtrl.text.trim(),
-                          diet: dietCtrl.text.trim().isEmpty
-                              ? null
-                              : dietCtrl.text.trim(),
-                          drinks: drinksCtrl.text.trim().isEmpty
-                              ? null
-                              : drinksCtrl.text.trim(),
-                          smokes: smokesCtrl.text.trim().isEmpty
-                              ? null
-                              : smokesCtrl.text.trim(),
-                        );
+                    await repo.updateMyInterests(selected);
                     if (ctx.mounted) Navigator.of(ctx).pop();
                     await _load();
                   },
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editPromptSheet(FullProfileData d) async {
+    final repo = ref.read(postRepositoryProvider);
+    final prompts = await repo.loadAvailablePrompts();
+    if (!mounted || prompts.isEmpty) return;
+    var selectedPromptId =
+        d.prompts.isNotEmpty ? d.prompts.first.promptId : prompts.first.id;
+    final existing = d.prompts
+        .where((p) => p.promptId == selectedPromptId)
+        .firstOrNull;
+    final ansCtrl = TextEditingController(text: existing?.answer ?? '');
+    var saving = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CoopleColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit prompt', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: prompts.any((p) => p.id == selectedPromptId)
+                    ? selectedPromptId
+                    : prompts.first.id,
+                isExpanded: true,
+                dropdownColor: CoopleColors.surface,
+                decoration: const InputDecoration(labelText: 'Prompt'),
+                items: [
+                  for (final p in prompts)
+                    DropdownMenuItem<int>(
+                      value: p.id,
+                      child: Text(p.text, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  setModalState(() {
+                    selectedPromptId = val;
+                    final match = d.prompts
+                        .where((p) => p.promptId == val)
+                        .firstOrNull;
+                    ansCtrl.text = match?.answer ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ansCtrl,
+                maxLines: 3,
+                maxLength: 150,
+                decoration: const InputDecoration(labelText: 'Your answer'),
+              ),
+              const SizedBox(height: 12),
+              CooplePrimaryButton(
+                label: 'Save prompt',
+                loading: saving,
+                onPressed: () async {
+                  if (ansCtrl.text.trim().isEmpty) return;
+                  setModalState(() => saving = true);
+                  await repo.saveMyPrompt(selectedPromptId, ansCtrl.text);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                  await _load();
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -331,79 +645,94 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             message: _error ?? 'Could not load profile',
                           ),
                         )
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                          children: [
-                            if (showPhotos) ...[
-                              SizedBox(
-                                height: 196,
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF7A4A5E),
-                                          borderRadius:
-                                              BorderRadius.circular(18),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          d.firstName[0].toUpperCase(),
-                                          style: theme.textTheme.headlineLarge
-                                              ?.copyWith(fontSize: 44),
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          color: CoopleColors.pink,
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                            children: [
+                              if (showPhotos) ...[
+                                SizedBox(
+                                  height: 196,
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF7A4A5E),
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            d.firstName.isEmpty
+                                                ? '?'
+                                                : d.firstName[0].toUpperCase(),
+                                            style: theme.textTheme.headlineLarge
+                                                ?.copyWith(fontSize: 44),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        children: [
-                                          Expanded(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF5E3A55),
-                                                borderRadius:
-                                                    BorderRadius.circular(14),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Expanded(
-                                            child: InkWell(
-                                              onTap: () =>
-                                                  context.push('/verify'),
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            Expanded(
                                               child: Container(
                                                 decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFF5E3A55),
                                                   borderRadius:
                                                       BorderRadius.circular(14),
-                                                  border: Border.all(
-                                                    color:
-                                                        CoopleColors.mutedDim,
-                                                    width: 2,
-                                                  ),
                                                 ),
                                                 alignment: Alignment.center,
-                                                child: const Text(
-                                                  '+ Photo',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: CoopleColors.muted,
+                                                child: Text(
+                                                  '${d.photoCount} ${d.photoCount == 1 ? 'photo' : 'photos'}',
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: CoopleColors.subtext,
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(height: 8),
+                                            Expanded(
+                                              child: InkWell(
+                                                onTap: () =>
+                                                    context.push('/verify'),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            14),
+                                                    border: Border.all(
+                                                      color:
+                                                          CoopleColors.mutedDim,
+                                                      width: 2,
+                                                    ),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: const Text(
+                                                    '+ Photo',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: CoopleColors.muted,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                            ],
+                                const SizedBox(height: 14),
+                              ],
                             Row(
                               children: [
                                 Flexible(
@@ -450,6 +779,109 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             const SizedBox(height: 14),
                             if (isSelf) ...[
+                              if (!d.verified) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: CoopleColors.selectedBg,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border:
+                                        Border.all(color: CoopleColors.pink),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.verified_user_outlined,
+                                            size: 18,
+                                            color: CoopleColors.peach,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              _kycStatus == 'pending'
+                                                  ? 'Selfie submitted · Under review'
+                                                  : 'Verify your profile with a selfie',
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _kycStatus == 'pending'
+                                            ? 'We are reviewing your selfie. You can retake it anytime.'
+                                            : 'Take a quick front-camera selfie to get the Verified badge.',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: CoopleColors.muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              key: const Key(
+                                                'profile_selfie_verify_btn',
+                                              ),
+                                              onPressed: _selfieBusy
+                                                  ? null
+                                                  : () =>
+                                                      _captureAndSubmitSelfie(),
+                                              icon: const Icon(
+                                                Icons.camera_alt_outlined,
+                                                size: 16,
+                                              ),
+                                              label: Text(
+                                                _selfieBusy
+                                                    ? 'Uploading…'
+                                                    : _kycStatus == 'pending'
+                                                        ? 'Retake selfie'
+                                                        : 'Take selfie',
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    CoopleColors.pink,
+                                                foregroundColor:
+                                                    CoopleColors.bg,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          OutlinedButton(
+                                            onPressed: () =>
+                                                context.push('/verify'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor:
+                                                  CoopleColors.text,
+                                              side: const BorderSide(
+                                                color: CoopleColors.border,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: const Text('Photos'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
@@ -506,14 +938,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: 14),
                             ],
-                            const Text(
-                              'VIBES',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: CoopleColors.muted,
-                                letterSpacing: 0.4,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'VIBES',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: CoopleColors.muted,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                                if (isSelf)
+                                  InkWell(
+                                    key: const Key('profile_edit_vibes_btn'),
+                                    onTap: () => _editVibesSheet(d),
+                                    child: const Text(
+                                      'Edit vibes',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: CoopleColors.peach,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 8),
                             Wrap(
@@ -539,6 +988,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             if (showFull) ...[
                               const SizedBox(height: 14),
+                              if (isSelf)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text(
+                                        'PROMPTS',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: CoopleColors.muted,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                      InkWell(
+                                        key: const Key(
+                                          'profile_edit_prompt_btn',
+                                        ),
+                                        onTap: () => _editPromptSheet(d),
+                                        child: Text(
+                                          d.prompts.isEmpty
+                                              ? '+ Add prompt'
+                                              : 'Edit prompt',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: CoopleColors.peach,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               for (final p in d.prompts) ...[
                                 Container(
                                   padding: const EdgeInsets.all(14),
@@ -573,41 +1056,71 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                                 const SizedBox(height: 12),
                               ],
-                              if (d.interests.isNotEmpty) ...[
-                                const Text(
-                                  'INTERESTS',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: CoopleColors.muted,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
+                              if (d.interests.isNotEmpty || isSelf) ...[
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    for (final i in d.interests)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
+                                    const Text(
+                                      'INTERESTS',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: CoopleColors.muted,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                    if (isSelf)
+                                      InkWell(
+                                        key: const Key(
+                                          'profile_edit_interests_btn',
                                         ),
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                          border: Border.all(
-                                            color: CoopleColors.border,
+                                        onTap: () => _editInterestsSheet(d),
+                                        child: const Text(
+                                          'Edit interests',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: CoopleColors.peach,
                                           ),
-                                        ),
-                                        child: Text(
-                                          i,
-                                          style: const TextStyle(fontSize: 13),
                                         ),
                                       ),
                                   ],
                                 ),
+                                const SizedBox(height: 8),
+                                if (d.interests.isEmpty)
+                                  const Text(
+                                    'No interests selected yet',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: CoopleColors.muted,
+                                    ),
+                                  )
+                                else
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (final i in d.interests)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            border: Border.all(
+                                              color: CoopleColors.border,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            i,
+                                            style:
+                                                const TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 const SizedBox(height: 14),
                               ],
                               Row(
@@ -704,8 +1217,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   child: const Text('Sign out'),
                                 ),
                               ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
             ),
           ],
