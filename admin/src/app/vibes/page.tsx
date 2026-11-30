@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
 import { useAdmin } from '@/components/AdminProvider';
 
-type RulesTab = 'vibes' | 'presets' | 'settings';
+type RulesTab = 'vibes' | 'interests' | 'presets' | 'settings';
 
 export default function VibesPage() {
   const { data, searchQuery, mutate } = useAdmin();
@@ -12,7 +12,7 @@ export default function VibesPage() {
 
   if (!data) {
     return (
-      <AdminShell eyebrow="RULES THE APP READS" title="Vibes, presets & settings">
+      <AdminShell eyebrow="RULES THE APP READS" title="Vibes, interests & settings">
         <div className="card">Loading rules…</div>
       </AdminShell>
     );
@@ -25,13 +25,20 @@ export default function VibesPage() {
       v.name.toLowerCase().includes(q) ||
       v.venueTypes.toLowerCase().includes(q)
   );
+  const interests = (data.interests ?? []).filter(
+    (i) =>
+      !q ||
+      i.name.toLowerCase().includes(q) ||
+      i.category.toLowerCase().includes(q)
+  );
 
   return (
-    <AdminShell eyebrow="RULES THE APP READS" title="Vibes, presets & settings">
+    <AdminShell eyebrow="RULES THE APP READS" title="Vibes, interests & settings">
       <div className="pill-bar">
         {(
           [
-            ['vibes', 'Vibes'],
+            ['vibes', `Vibes (${vibes.length})`],
+            ['interests', `Interests (${interests.length})`],
             ['presets', 'Preset messages'],
             ['settings', 'App settings'],
           ] as const
@@ -116,6 +123,29 @@ export default function VibesPage() {
             Sizes above 5+5 are blocked at launch by the group cap setting.
           </div>
         </>
+      )}
+
+      {tab === 'interests' && (
+        <div className="table-card">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Interest</th>
+                <th>Category</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {interests.map((item) => (
+                <tr key={item.id}>
+                  <td style={{ fontWeight: 600 }}>{item.name}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{item.category}</td>
+                  <td>{item.active ? 'Active' : 'Off'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {tab === 'presets' && (

@@ -291,7 +291,7 @@ class RepoPostRepository implements PostRepository {
         .eq('user_id', uid) as List;
     final promptsRes = await _repo.db
         .from('profile_prompts')
-        .select('prompt_id, answer, prompts(question)')
+        .select('prompt_id, answer, prompts(text)')
         .eq('user_id', uid) as List;
     final spotsRes = await _repo.db
         .from('favourite_spots')
@@ -335,7 +335,7 @@ class RepoPostRepository implements PostRepository {
             (r) => ProfilePromptEntry(
               promptId: r['prompt_id'] as int,
               question:
-                  (r['prompts'] as Map<String, dynamic>?)?['question']
+                  (r['prompts'] as Map<String, dynamic>?)?['text']
                           as String? ??
                       '',
               answer: r['answer'] as String,

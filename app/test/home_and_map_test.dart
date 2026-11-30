@@ -109,7 +109,8 @@ void main() {
     await tester.tap(find.byKey(const Key('home_vibe_1')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Coffee meetup · seats for you'), findsOneWidget);
+    expect(find.text('Open meetups you can join'), findsOneWidget);
+    expect(find.byKey(const Key('vibe_host_btn')), findsOneWidget);
   });
 
   testWidgets('Home switches between Booked and DayOf top cards',

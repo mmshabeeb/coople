@@ -7,6 +7,7 @@ import '../../../data/repo.dart';
 class CreateCatalogData {
   const CreateCatalogData({
     required this.vibes,
+    this.interests = const [],
     required this.venues,
     required this.spotsByVenue,
     required this.myGender,
@@ -15,6 +16,7 @@ class CreateCatalogData {
   });
 
   final List<Vibe> vibes;
+  final List<Interest> interests;
   final List<Venue> venues;
   final Map<int, List<VenueSpot>> spotsByVenue;
   final String myGender;
@@ -72,14 +74,16 @@ class RepoMeetupRepository implements MeetupRepository {
   Future<CreateCatalogData> loadCreateCatalog() async {
     final results = await Future.wait([
       _repo.vibes(),
+      _repo.interests(),
       _repo.venues(),
       _repo.myProfile(),
       _repo.appSettings(),
     ]);
     final vibes = results[0] as List<Vibe>;
-    final venues = results[1] as List<Venue>;
-    final profile = results[2] as Map<String, dynamic>?;
-    final settings = results[3] as Map<String, int>;
+    final interests = results[1] as List<Interest>;
+    final venues = results[2] as List<Venue>;
+    final profile = results[3] as Map<String, dynamic>?;
+    final settings = results[4] as Map<String, int>;
 
     final spotsByVenue = <int, List<VenueSpot>>{};
     final spotLists = await Future.wait([
@@ -91,6 +95,7 @@ class RepoMeetupRepository implements MeetupRepository {
 
     return CreateCatalogData(
       vibes: vibes,
+      interests: interests,
       venues: venues,
       spotsByVenue: spotsByVenue,
       myGender: (profile?['gender'] as String?) ?? 'man',
@@ -327,6 +332,12 @@ class PreviewMeetupRepository implements MeetupRepository {
   @override
   Future<CreateCatalogData> loadCreateCatalog() async => CreateCatalogData(
         vibes: _vibes,
+        interests: [
+          Interest(1, 'Creative', 'Photography'),
+          Interest(2, 'Food & Drink', 'Specialty coffee'),
+          Interest(3, 'Outdoors', 'Beach walks'),
+          Interest(4, 'Culture', 'Cinema & indie film'),
+        ],
         venues: _venues,
         spotsByVenue: {
           1: [VenueSpot(1, 1, 'Lighthouse gate'), VenueSpot(2, 1, 'Main beach entrance')],

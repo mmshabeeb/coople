@@ -5,6 +5,7 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/auth_callback_screen.dart';
 import '../../features/auth/presentation/phone_login_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/home/presentation/vibe_meetups_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
 import '../../features/map/presentation/map_alerts_screen.dart';
 import '../../features/map/presentation/map_explore_screen.dart';
@@ -85,6 +86,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/home',
         builder: (_, _) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/vibe/:vibeId',
+        builder: (_, state) {
+          final id = int.tryParse(state.pathParameters['vibeId'] ?? '') ?? 1;
+          return VibeMeetupsScreen(vibeId: id);
+        },
       ),
       GoRoute(
         path: '/map',

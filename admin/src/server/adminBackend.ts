@@ -629,6 +629,38 @@ function createInitialSnapshot(): AdminSnapshot {
         meetupsPerWeek: 1,
         active: true,
       },
+      {
+        id: 9,
+        color: '#F7B58F',
+        name: 'Book club',
+        venueTypes: 'Cafe, park',
+        sizes: '1+1 to 4+4',
+        timeWindow: '10:00 AM – 8:00 PM',
+        meetupsPerWeek: 1,
+        active: true,
+      },
+      {
+        id: 10,
+        color: '#7EE0B0',
+        name: 'Photo walk',
+        venueTypes: 'Beach, park',
+        sizes: '1+1 to 4+4',
+        timeWindow: '6:00 AM – 6:30 PM',
+        meetupsPerWeek: 2,
+        active: true,
+      },
+    ],
+    interests: [
+      { id: 1, category: 'hobbies', name: 'Photography', active: true },
+      { id: 2, category: 'hobbies', name: 'Reading', active: true },
+      { id: 3, category: 'food', name: 'Malabar biryani', active: true },
+      { id: 4, category: 'food', name: 'Filter coffee', active: true },
+      { id: 5, category: 'music', name: 'Malayalam hits', active: true },
+      { id: 6, category: 'music', name: 'Indie', active: true },
+      { id: 7, category: 'sports', name: 'Football', active: true },
+      { id: 8, category: 'sports', name: 'Badminton', active: true },
+      { id: 9, category: 'movies', name: 'Malayalam cinema', active: true },
+      { id: 10, category: 'travel', name: 'Wayanad', active: true },
     ],
     presets: [
       {
@@ -709,6 +741,92 @@ export function getStore(): AdminSnapshot {
     g.__coopleAdminStore = createInitialSnapshot();
   }
   return g.__coopleAdminStore;
+}
+
+const VIBE_COLORS: Record<string, string> = {
+  coffee: '#F7B58F',
+  walk: '#7EE0B0',
+  ball: '#B79CFF',
+  brunch: '#F0508A',
+  sunset: '#FF9F6B',
+  dice: '#8FD3FF',
+  car: '#C6B5FF',
+  party: '#FFD166',
+};
+
+export async function getLiveStore(): Promise<AdminSnapshot> {
+  const store = getStore();
+  const admin = getAdminClient();
+  if (!admin) return store;
+
+  try {
+    const [vibesRes, interestsRes, venuesRes, spotsRes] = await Promise.all([
+      admin.from('vibes').select('*').order('id'),
+      admin.from('interests').select('*').order('id'),
+      admin.from('venues').select('id,name,type,area,partner,active').order('id'),
+      admin.from('venue_spots').select('id,venue_id,name').order('id'),
+    ]);
+
+    if (vibesRes.data && vibesRes.data.length > 0) {
+      store.vibes = vibesRes.data.map((v) => ({
+        id: v.id as number,
+        color: VIBE_COLORS[(v.icon as string) ?? 'coffee'] ?? '#F7B58F',
+        name: v.name as string,
+        venueTypes: Array.isArray(v.venue_types)
+          ? (v.venue_types as string[]).join(', ')
+          : String(v.venue_types ?? ''),
+        sizes: `${v.min_size ?? 1}+${v.min_size ?? 1} to ${v.max_size ?? 5}+${v.max_size ?? 5}`,
+        timeWindow: `${String(v.window_start ?? '07:00').slice(0, 5)} – ${String(v.window_end ?? '22:00').slice(0, 5)}`,
+        meetupsPerWeek:
+          store.vibes.find((existing) => existing.id === v.id)
+            ?.meetupsPerWeek ?? 0,
+        active: Boolean(v.active ?? true),
+      }));
+    }
+
+    if (interestsRes.data && interestsRes.data.length > 0) {
+      store.interests = interestsRes.data.map((i) => ({
+        id: i.id as number,
+        category: String(i.category ?? 'general'),
+        name: String(i.name ?? ''),
+        active: Boolean(i.active ?? true),
+      }));
+    }
+
+    if (venuesRes.data && venuesRes.data.length > 0) {
+      const spotsByVenue = new Map<number, { id: number; name: string }[]>();
+      for (const sp of spotsRes.data ?? []) {
+        const vid = sp.venue_id as number;
+        const list = spotsByVenue.get(vid) ?? [];
+        list.push({ id: sp.id as number, name: String(sp.name ?? '') });
+        spotsByVenue.set(vid, list);
+      }
+      store.venues = venuesRes.data.map((ve, idx) => {
+        const prev = store.venues.find((x) => x.id === ve.id);
+        return {
+          id: ve.id as number,
+          name: String(ve.name ?? ''),
+          type: String(ve.type ?? 'spot'),
+          area: String(ve.area ?? 'Calicut'),
+          isPartner: Boolean(ve.partner ?? false),
+          pinCount: prev?.pinCount ?? 0,
+          pinX: prev?.pinX ?? (22 + ((idx * 17) % 62)),
+          pinY: prev?.pinY ?? (24 + ((idx * 23) % 58)),
+          spots: spotsByVenue.get(ve.id as number) ?? prev?.spots ?? [],
+          offerText: prev?.offerText ?? null,
+          allowedVibes: prev?.allowedVibes ?? [],
+          meetupsPerWeek: prev?.meetupsPerWeek ?? 0,
+          followers: prev?.followers ?? 0,
+          safetyReports: prev?.safetyReports ?? 0,
+          active: Boolean(ve.active ?? true),
+        };
+      });
+    }
+  } catch {
+    // Keep existing store snapshot if Supabase is unreachable
+  }
+
+  return store;
 }
 
 export async function handleReportAction(

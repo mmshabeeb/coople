@@ -34,6 +34,14 @@ class MapExploreScreen extends ConsumerWidget {
             child: CoopleErrorBanner(message: err.toString()),
           ),
           data: (snapshot) {
+            final openVenueIds =
+                snapshot.meetups.map((m) => m.venueId).toSet();
+            final openVenues = snapshot.venues
+                .where(
+                  (v) => v.openMeetups > 0 && openVenueIds.contains(v.id),
+                )
+                .toList();
+
             final shownMeetups = filters.selectedVenueId == null
                 ? snapshot.meetups
                 : snapshot.meetups
@@ -42,45 +50,47 @@ class MapExploreScreen extends ConsumerWidget {
 
             MapVenue? selectedVenue;
             if (filters.selectedVenueId != null) {
-              for (final v in snapshot.venues) {
+              for (final v in openVenues) {
                 if (v.id == filters.selectedVenueId) selectedVenue = v;
               }
             }
 
-            final sheetTitle = selectedVenue != null
-                ? selectedVenue.name
-                : '${snapshot.meetups.length} meetups ${filters.when == WhenFilter.any ? 'upcoming' : filters.when.label.toLowerCase()}';
-
             return Stack(
               children: [
-                // Venue-only map layer (never shows user pins)
+                // Venue-only map layer (never shows user pins, only open spots)
                 Positioned.fill(
                   child: AppConfig.hasMapsApiKey
                       ? _GoogleVenueMap(
-                          venues: snapshot.venues,
+                          venues: openVenues,
                           vibes: snapshot.vibes,
                           onSelectVenue: filterCtrl.selectVenue,
                         )
                       : _FallbackCalicutMap(
-                          venues: snapshot.venues,
+                          venues: openVenues,
                           vibes: snapshot.vibes,
-                          selectedVenueId: filters.selectedVenueId,
+                          selectedVenueId: selectedVenue?.id,
                           onSelectVenue: filterCtrl.selectVenue,
                         ),
                 ),
 
-                // Top filter bar
+                // Compact floating top filter bar
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
+                  left: 12,
+                  right: 12,
+                  top: 10,
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                    decoration: const BoxDecoration(
-                      color: CoopleColors.bg,
-                      border: Border(
-                        bottom: BorderSide(color: CoopleColors.border),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    decoration: BoxDecoration(
+                      color: CoopleColors.bg.withValues(alpha: 0.90),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: CoopleColors.border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x40000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -95,7 +105,7 @@ class MapExploreScreen extends ConsumerWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Container(
-                                padding: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
                                   color: CoopleColors.surface,
                                   borderRadius: BorderRadius.circular(12),
@@ -117,7 +127,7 @@ class MapExploreScreen extends ConsumerWidget {
                                           borderRadius:
                                               BorderRadius.circular(9),
                                           child: Container(
-                                            height: 36,
+                                            height: 34,
                                             decoration: BoxDecoration(
                                               color: filters.when == w
                                                   ? CoopleColors.pink
@@ -187,66 +197,49 @@ class MapExploreScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         SizedBox(
-                          height: 40,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _QuickChip(
-                                  label: 'All formats',
-                                  selected: filters.formats.isEmpty,
-                                  onTap: () => filterCtrl.setQuickFormat({}),
-                                ),
-                                const SizedBox(width: 6),
-                                _QuickChip(
-                                  label: '1+1',
-                                  selected: filters.formats
-                                      .contains(FormatFilter.oneOnOne) &&
-                                      filters.formats.length == 1,
-                                  onTap: () => filterCtrl.setQuickFormat(
-                                    {FormatFilter.oneOnOne},
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _QuickChip(
-                                  label: 'Groups',
-                                  selected: filters.formats
-                                          .contains(FormatFilter.smallGroup) ||
-                                      filters.formats
-                                          .contains(FormatFilter.bigGroup),
-                                  onTap: () => filterCtrl.setQuickFormat({
-                                    FormatFilter.smallGroup,
-                                    FormatFilter.bigGroup,
-                                  }),
-                                ),
-                                const SizedBox(width: 6),
-                                _QuickChip(
-                                  label: '★ My spots',
-                                  selected: filters.onlyMySpots,
-                                  onTap: filterCtrl.toggleMySpots,
-                                ),
-                                const SizedBox(width: 6),
-                                _QuickChip(
-                                  key: const Key('map_seats_for_me_chip'),
-                                  label: 'Seats for me',
-                                  selected: filters.seatsForMe,
-                                  onTap: filterCtrl.toggleSeatsForMe,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 36,
+                          height: 34,
                           child: ListView(
                             scrollDirection: Axis.horizontal,
                             children: [
-                              _VibeChip(
-                                label: 'All',
-                                color: CoopleColors.border,
-                                selected: filters.vibeId == null,
-                                onTap: () => filterCtrl.setVibeId(null),
+                              _QuickChip(
+                                key: const Key('map_seats_for_me_chip'),
+                                label: 'Seats for me',
+                                selected: filters.seatsForMe,
+                                onTap: filterCtrl.toggleSeatsForMe,
+                              ),
+                              const SizedBox(width: 6),
+                              _QuickChip(
+                                label: 'All formats',
+                                selected: filters.formats.isEmpty,
+                                onTap: () => filterCtrl.setQuickFormat({}),
+                              ),
+                              const SizedBox(width: 6),
+                              _QuickChip(
+                                label: '1+1',
+                                selected: filters.formats
+                                        .contains(FormatFilter.oneOnOne) &&
+                                    filters.formats.length == 1,
+                                onTap: () => filterCtrl.setQuickFormat(
+                                  {FormatFilter.oneOnOne},
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _QuickChip(
+                                label: 'Groups',
+                                selected: filters.formats
+                                        .contains(FormatFilter.smallGroup) ||
+                                    filters.formats
+                                        .contains(FormatFilter.bigGroup),
+                                onTap: () => filterCtrl.setQuickFormat({
+                                  FormatFilter.smallGroup,
+                                  FormatFilter.bigGroup,
+                                }),
+                              ),
+                              const SizedBox(width: 6),
+                              _QuickChip(
+                                label: '★ My spots',
+                                selected: filters.onlyMySpots,
+                                onTap: filterCtrl.toggleMySpots,
                               ),
                               for (final v in snapshot.vibes) ...[
                                 const SizedBox(width: 6),
@@ -267,53 +260,89 @@ class MapExploreScreen extends ConsumerWidget {
                   ),
                 ),
 
-                // Bottom results sheet
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 22),
-                    decoration: const BoxDecoration(
-                      color: CoopleColors.bg,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(22),
-                      ),
-                      border: Border(
-                        top: BorderSide(color: CoopleColors.border),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: CoopleColors.border,
-                            borderRadius: BorderRadius.circular(4),
+                // Bottom area: slim summary pill when map is clear, full cards when a spot pin is tapped
+                if (selectedVenue == null)
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 20,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: CoopleColors.bg.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: CoopleColors.border),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x4D000000),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          openVenues.isEmpty
+                              ? 'No open spots to join right now'
+                              : '${openVenues.length} open ${openVenues.length == 1 ? 'spot' : 'spots'} to join · Tap a pin',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: CoopleColors.text,
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  sheetTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  )
+                else
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(0, 10, 0, 22),
+                      decoration: const BoxDecoration(
+                        color: CoopleColors.bg,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(22),
+                        ),
+                        border: Border(
+                          top: BorderSide(color: CoopleColors.border),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: CoopleColors.border,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 10, 12, 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    selectedVenue.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
                                 ),
-                              ),
-                              if (selectedVenue != null)
                                 InkWell(
                                   onTap: () => context.push(
                                     '/map/spot/${selectedVenue!.id}',
                                   ),
                                   child: const Padding(
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: 4,
+                                      horizontal: 8,
                                       vertical: 4,
                                     ),
                                     child: Text(
@@ -325,42 +354,50 @@ class MapExploreScreen extends ConsumerWidget {
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                        if (shownMeetups.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 16,
-                            ),
-                            child: Text(
-                              'No meetups match. Try another day or vibe.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: CoopleColors.muted,
-                              ),
-                            ),
-                          )
-                        else
-                          SizedBox(
-                            height: 138,
-                            child: ListView.separated(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 18),
-                              scrollDirection: Axis.horizontal,
-                              itemCount: shownMeetups.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 10),
-                              itemBuilder: (context, index) => _MapMeetupCard(
-                                meetup: shownMeetups[index],
-                              ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 18,
+                                    color: CoopleColors.muted,
+                                  ),
+                                  onPressed: () => filterCtrl.selectVenue(null),
+                                ),
+                              ],
                             ),
                           ),
-                      ],
+                          if (shownMeetups.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 16,
+                              ),
+                              child: Text(
+                                'No open meetups at this spot.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: CoopleColors.muted,
+                                ),
+                              ),
+                            )
+                          else
+                            SizedBox(
+                              height: 138,
+                              child: ListView.separated(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 18),
+                                scrollDirection: Axis.horizontal,
+                                itemCount: shownMeetups.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (context, index) => _MapMeetupCard(
+                                  meetup: shownMeetups[index],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           },
@@ -401,6 +438,9 @@ class _GoogleVenueMap extends StatelessWidget {
         zoom: 13.5,
       ),
       markers: markers,
+      mapToolbarEnabled: false,
+      zoomControlsEnabled: false,
+      compassEnabled: true,
       myLocationEnabled: false, // Venue pins only, never people
       myLocationButtonEnabled: false,
       onTap: (_) => onSelectVenue(null),

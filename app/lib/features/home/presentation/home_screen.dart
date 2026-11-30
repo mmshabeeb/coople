@@ -268,7 +268,7 @@ class _HomeContent extends StatelessWidget {
 
                 return InkWell(
                   key: Key('home_vibe_${v.vibeId}'),
-                  onTap: () => onToggleVibe(v.vibeId),
+                  onTap: () => context.push('/vibe/${v.vibeId}'),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     padding: const EdgeInsets.symmetric(

@@ -121,6 +121,13 @@ export interface VibeItem {
   active: boolean;
 }
 
+export interface InterestItem {
+  id: number;
+  category: string;
+  name: string;
+  active: boolean;
+}
+
 export interface PresetItem {
   code: string;
   text: string;
@@ -175,6 +182,7 @@ export interface AdminSnapshot {
   users: UserItem[];
   venues: VenueItem[];
   vibes: VibeItem[];
+  interests: InterestItem[];
   presets: PresetItem[];
   settings: AppSettingItem[];
   autoPassedToday: number;

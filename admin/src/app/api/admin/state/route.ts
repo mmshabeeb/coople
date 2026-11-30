@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getStore } from '@/server/adminBackend';
+import { getLiveStore } from '@/server/adminBackend';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  return NextResponse.json(getStore());
+  return NextResponse.json(await getLiveStore());
 }
